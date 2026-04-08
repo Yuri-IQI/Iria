@@ -12,7 +12,7 @@
 
 \title{VAIA: Geração de Visualizações de Dados a partir de Linguagem Natural com Validação sobre Datasets}
 
-\author{Anthony França, Luiz Henrique, Murilo Pedral, Pedro Carvalho, Renê Mendonça}
+\author{Anthony França, Luiz Henrique, Murilo Pedral, Pedro Carvalho, Renê Marinho}
 
 \address{Universidade Tiradentes (UNIT)\\}
 
@@ -20,8 +20,8 @@
 
 \maketitle
 
-\begin{resumo} 
-Este trabalho apresenta o VAIA, um modelo de integração de IA voltado à geração automática de visualizações de dados a partir de comandos em linguagem natural. A proposta investiga a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto evoluiu para uma abordagem orientada a datasets reais, incorporando validação programática e agregação de dados. Os resultados qualitativos demonstram que a utilização de dados reais aumenta a coerência semântica e a utilidade prática das visualizações, ainda que com redução da liberdade generativa.
+\begin{resumo}
+Este trabalho aborda o desenvolvimento de um sistema de visualização de dados integrado com um modelo de Inteligência Artificial (IA) para a geração de gráficos a partir de comandos de linguagem natural. Apelidado de VAIA (Visualização Assistida por IA), o sistema se propõe a investigar a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto evoluiu para uma abordagem orientada a datasets reais, incorporando validação programática e agregação de dados. Os resultados qualitativos demonstram que a utilização de dados reais aumenta a coerência semântica e a utilidade prática das visualizações, ainda que com redução da liberdade generativa.
 \end{resumo}
 
 \section{Introdução}
@@ -46,9 +46,49 @@ Em comparação com esses trabalhos, o VAIA adota uma abordagem mais leve e rest
 
 \section{Metodologia}
 
-O desenvolvimento do VAIA foi conduzido como um processo incremental, dividido em duas etapas principais: uma versão inicial baseada em geração livre de gráficos e uma versão atual orientada a datasets reais.
+O desenvolvimento do VAIA foi conduzido como um processo incremental, dividido em duas etapas principais: uma versão inicial baseada em geração livre de gráficos e uma versão atual orientada a datasets reais. Ambas as abordagens foram elaboradas a partir da biblioteca \textit{transformers}, mantida pela comunidade open source \textit{Hugging Face} (HF)\cite{hugginfFacesTutorial}.
 
-\subsection{Versão Inicial do Sistema}
+\subsection{Configuração do Modelo}
+
+Por meio dessa biblioteca, foi possível abstrair grande parte da complexidade envolvida na implementação de modelos baseados na arquitetura de Transformadores, permitindo focar na lógica da aplicação e na preparação do assistente para a geração dos comandos para criação dos gráficos.
+
+\subsubsection{Biblioteca Utilizada}
+
+A utilização da biblioteca \textit{transformers} permitiu o carregamento e a execução de um modelo de linguagem pré-treinado baseado na arquitetura de Transformadores, sem a necessidade de implementação manual das camadas neurais.
+
+No contexto do sistema, foram utilizados os componentes \texttt{AutoTokenizer} e \texttt{AutoModelForCausalLM}, responsáveis, respectivamente, pela tokenização do texto e pela instanciação do modelo de geração de linguagem. O modelo adotado, \texttt{Qwen/Qwen2.5-Coder-1.5B-Instruct}, é carregado localmente por meio do método \texttt{from\_pretrained}, que realiza automaticamente o download dos pesos treinados, da configuração da arquitetura e do tokenizador compatível.
+
+Por meio da biblioteca, também é possível realizar tanto a tokenização, convertendo texto em uma sequência de identificadores numéricos (tokens), utilizados como entrada para o modelo, quanto o processo inverso, convertendo os tokens em texto por meio da decodificação.
+
+Além disso, a biblioteca fornece suporte à construção de prompts no formato de chat por meio do método \texttt{apply\_chat\_template}, que organiza mensagens com papéis distintos, como \textit{system}, para definir o comportamento do modelo, e \textit{user}, para representar a entrada do usuário, em um formato adequado para modelos do tipo \textit{instruction-tuned}.
+
+A geração de respostas é realizada pelo método \texttt{generate}, que executa o modelo de linguagem de forma autorregressiva, ou seja, prevendo iterativamente o próximo token com base nos anteriores. Durante esse processo, são configurados parâmetros como:
+
+\begin{itemize}
+    \item \textbf{max\_new\_tokens}: define o tamanho máximo da resposta gerada;
+    \item \textbf{temperature}: controla o nível de aleatoriedade da geração;
+    \item \textbf{top\_p}: limita a escolha de tokens ao subconjunto mais provável.
+\end{itemize}
+
+A execução do modelo é realizada utilizando a biblioteca \textit{PyTorch}, com seleção automática de dispositivo (CPU ou GPU) e ajuste do tipo de precisão (\textit{float32} ou \textit{float16}), permitindo melhor aproveitamento dos recursos computacionais.
+
+Com isso, a biblioteca \textit{transformers} desempenha o papel de uma camada de abstração que integra tokenização, carregamento do modelo, formatação de entrada e geração de saída, viabilizando a utilização prática de modelos baseados em Transformadores.
+
+\subsubsection{Arquitetura de Transformadores}
+
+A arquitetura de Transformadores constitui a base dos modelos utilizados neste trabalho. Essa arquitetura foi inicialmente proposta por Vaswani et al. \cite{vaswani2017}, a partir da substituição do uso de \textit{Recurrent Neural Networks} (RNNs) por um mecanismo de \textit{self-attention}, que permite ao modelo avaliar a relevância de cada token em relação aos demais dentro de uma sequência.
+
+No caso do modelo utilizado, trata-se de uma variação do tipo \textit{decoder-only}, voltada para tarefas de geração de texto. Nesse paradigma, o modelo recebe uma sequência de entrada e gera a saída de forma sequencial, prevendo o próximo token com base no contexto acumulado. \cite{yang2025}
+
+Esse processo é realizado por meio de múltiplas camadas compostas por mecanismos de atenção e redes neurais densas (\textit{feed-forward}), permitindo a captura de dependências contextuais complexas.
+
+Assim, a arquitetura de Transformadores, aliada às abstrações fornecidas pela biblioteca \textit{transformers}, possibilita a construção de sistemas capazes de interpretar linguagem natural e gerar saídas estruturadas de forma eficiente.
+
+\subsection{Processo de Desenvolvimento}
+
+Devido às abstrações fornecidas pela biblioteca \textit{transformers}, foi possível executar localmente um modelo relativamente leve, capaz de gerar código a partir de linguagem natural. Durante o desenvolvimento do projeto, esse modelo foi utilizado para criar duas versões: uma primeira, que operava de forma mais direta e gerava gráficos de maneira mais livre; e uma segunda, na qual as capacidades do modelo foram direcionadas para tarefas específicas do sistema, como a interpretação de prompts e a geração de estruturas de dados no formato JSON para construção de gráficos, configurando, assim, uma versão mais restrita.
+
+\subsubsection{Versão Inicial do Sistema}
 
 Na primeira versão, o sistema recebia um comando em linguagem natural e utilizava o modelo \texttt{Qwen/Qwen2.5-Coder-1.5B-Instruct} para gerar diretamente uma estrutura JSON contendo o tipo de gráfico, rótulos e valores.
 
@@ -56,7 +96,7 @@ Essa abordagem explorava a capacidade generativa do modelo, permitindo a criaç�
 
 Além disso, a validação realizada nessa etapa era apenas estrutural, verificando se o JSON retornado possuía os campos necessários e se os dados estavam no formato esperado.
 
-\subsection{Versão Atual Orientada a Dataset}
+\subsubsection{Versão Atual Orientada a Dataset}
 
 Na versão atual, o sistema foi reformulado para operar sobre datasets reais fornecidos pelo usuário no formato CSV. O uso da biblioteca \texttt{pandas} permite a leitura e manipulação desses dados, incluindo identificação de tipos, sumarização e agregação.
 
@@ -72,7 +112,7 @@ O modelo de linguagem passou a ser utilizado apenas para gerar uma especificaç�
 
 Essa especificação é então validada programaticamente, garantindo que as colunas existem no dataset e que as operações são compatíveis com os tipos de dados.
 
-\subsection{Pipeline do Sistema}
+\subsubsection{Pipeline do Sistema}
 
 O funcionamento do sistema segue um pipeline estruturado:
 
@@ -88,7 +128,7 @@ O funcionamento do sistema segue um pipeline estruturado:
 
 A renderização é realizada utilizando \texttt{Plotly}, enquanto a interface interativa é construída com \texttt{Streamlit}. Uma API em \texttt{FastAPI} permite integração com clientes externos.
 
-\subsection{Fallback Heurístico}
+\subsubsection{Fallback Heurístico}
 
 Para garantir robustez, o sistema inclui um mecanismo de fallback heurístico. Quando o modelo falha ou gera uma saída inválida, o sistema tenta inferir automaticamente os elementos da visualização com base no dataset e no texto da consulta.
 
@@ -204,6 +244,15 @@ Wang, C.; Thompson, J.; Lee, B. (2024).
 Data Formulator: AI-Powered Concept-Driven Visualization Authoring.
 \textit{IEEE Transactions on Visualization and Computer Graphics}.
 Disponível em: \url{https://doi.org/10.1109/TVCG.2023.3326585}.
+
+\bibitem{hugginfFacesTutorial}
+How do Transformers work? - Hugging Face LLM Course. Disponível em: \url{https://huggingface.co/learn/llm-course/chapter1/4}. Acesso em: 19 mar. 2026.
+
+\bibitem{yang2025}
+YANG, An et al. Qwen3 Technical Report. arXiv preprint, [S. l.], p. 1-25, maio 2025. Disponível em: \url{https://arxiv.org/abs/2505.09388}. Acesso em: 8 abr. 2026.
+
+\bibitem{vaswani2017}
+VASWANI, A. et al. Attention is all you need. (I. Guyon et al., Eds.) Curran Associates, Inc., 2017. Disponível em: \url{https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf}
 
 \end{thebibliography}
 
