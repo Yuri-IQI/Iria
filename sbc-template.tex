@@ -1,0 +1,210 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage[none]{hyphenat}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+
+\sloppy
+
+\title{VAIA: Geração de Visualizações de Dados a partir de Linguagem Natural com Validação sobre Datasets}
+
+\author{Anthony França, Luiz Henrique, Murilo Pedral, Pedro Carvalho, Renê Mendonça}
+
+\address{Universidade Tiradentes (UNIT)\\}
+
+\begin{document} 
+
+\maketitle
+
+\begin{resumo} 
+Este trabalho apresenta o VAIA, um modelo de integração de IA voltado à geração automática de visualizações de dados a partir de comandos em linguagem natural. A proposta investiga a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto evoluiu para uma abordagem orientada a datasets reais, incorporando validação programática e agregação de dados. Os resultados qualitativos demonstram que a utilização de dados reais aumenta a coerência semântica e a utilidade prática das visualizações, ainda que com redução da liberdade generativa.
+\end{resumo}
+
+\section{Introdução}
+
+A crescente disponibilidade de dados em diferentes domínios tem impulsionado o desenvolvimento de ferramentas que facilitem sua exploração e interpretação. Nesse contexto, interfaces em linguagem natural surgem como uma alternativa promissora para reduzir a barreira de entrada no uso de ferramentas analíticas.
+
+Apesar desse avanço, desafios como ambiguidade textual, mapeamento semântico e coerência com dados reais ainda limitam a efetividade dessas abordagens. Sistemas que geram visualizações diretamente a partir de texto frequentemente enfrentam dificuldades em garantir que os resultados representem informações válidas e verificáveis.
+
+Este trabalho apresenta o VAIA, um protótipo que investiga a geração automática de visualizações a partir de linguagem natural. O foco desta primeira etapa é avaliar a viabilidade da abordagem, por meio da construção de um sistema funcional e da análise qualitativa de seu comportamento.
+
+\section{Trabalhos Relacionados}
+
+Interfaces em linguagem natural para visualização de dados têm sido amplamente investigadas como forma de reduzir a complexidade da interação com sistemas analíticos. A survey de Shen et al. \cite{shen2023survey} organiza esse campo em diferentes etapas, como interpretação da consulta, transformação dos dados e geração da visualização, destacando que a ambiguidade da linguagem natural e o mapeamento semântico continuam sendo desafios centrais para essas abordagens.
+
+Dentro dessa linha, o sistema NL4DV \cite{narechania2021nl4dv} propõe a geração de especificações analíticas a partir de consultas textuais associadas a datasets tabulares. A abordagem utiliza representações intermediárias estruturadas para identificar atributos, tarefas analíticas e possíveis visualizações, permitindo maior transparência no processo de geração. O VAIA se aproxima dessa proposta ao também utilizar uma estrutura intermediária, mas difere ao incorporar uma etapa explícita de validação programática, restringindo a geração às colunas efetivamente presentes no dataset.
+
+Outra abordagem relevante é apresentada em Data2Vis \cite{dibia2018data2vis}, que trata a geração de visualizações como um problema de tradução entre representações estruturadas, utilizando modelos sequence-to-sequence para converter dados em especificações visuais. Embora demonstre a viabilidade da automação do processo, essa abordagem adota um modelo fim-a-fim, com menor controle sobre a consistência semântica. Em contraste, o VAIA separa a interpretação da consulta da construção da visualização, permitindo maior controle e verificabilidade dos resultados.
+
+Mais recentemente, o uso de modelos de linguagem em pipelines multiestágio tem ampliado as possibilidades nessa área. O sistema LIDA \cite{dibia2023lida} propõe um fluxo que envolve sumarização de dados, geração de objetivos analíticos e construção de visualizações, explorando a capacidade dos modelos de linguagem em diferentes etapas do processo. De forma complementar, o Data Formulator \cite{wang2024dataformulator} introduz o conceito de \textit{concept binding}, separando intenções analíticas de transformações de dados e permitindo maior flexibilidade na construção de visualizações.
+
+Em comparação com esses trabalhos, o VAIA adota uma abordagem mais leve e restritiva, focada em prototipação e execução local. A principal contribuição do sistema está na combinação entre interpretação em linguagem natural, validação programática e uso de datasets reais, buscando equilibrar flexibilidade de interação com consistência e confiabilidade dos resultados.
+
+\section{Metodologia}
+
+O desenvolvimento do VAIA foi conduzido como um processo incremental, dividido em duas etapas principais: uma versão inicial baseada em geração livre de gráficos e uma versão atual orientada a datasets reais.
+
+\subsection{Versão Inicial do Sistema}
+
+Na primeira versão, o sistema recebia um comando em linguagem natural e utilizava o modelo \texttt{Qwen/Qwen2.5-Coder-1.5B-Instruct} para gerar diretamente uma estrutura JSON contendo o tipo de gráfico, rótulos e valores.
+
+Essa abordagem explorava a capacidade generativa do modelo, permitindo a criação de visualizações mesmo na ausência de um dataset estruturado. No entanto, os dados utilizados nos gráficos eram inferidos pelo próprio modelo, o que limitava a confiabilidade dos resultados.
+
+Além disso, a validação realizada nessa etapa era apenas estrutural, verificando se o JSON retornado possuía os campos necessários e se os dados estavam no formato esperado.
+
+\subsection{Versão Atual Orientada a Dataset}
+
+Na versão atual, o sistema foi reformulado para operar sobre datasets reais fornecidos pelo usuário no formato CSV. O uso da biblioteca \texttt{pandas} permite a leitura e manipulação desses dados, incluindo identificação de tipos, sumarização e agregação.
+
+O modelo de linguagem passou a ser utilizado apenas para gerar uma especificação intermediária contendo:
+
+\begin{itemize}
+\item tipo do gráfico (barra, linha ou setores)
+\item dimensão
+\item métrica
+\item tipo de agregação (soma, média ou contagem)
+\item variável opcional de agrupamento
+\end{itemize}
+
+Essa especificação é então validada programaticamente, garantindo que as colunas existem no dataset e que as operações são compatíveis com os tipos de dados.
+
+\subsection{Pipeline do Sistema}
+
+O funcionamento do sistema segue um pipeline estruturado:
+
+\begin{enumerate}
+\item carregamento do dataset CSV
+\item sumarização do DataFrame
+\item envio do resumo ao modelo de linguagem
+\item geração da especificação intermediária
+\item validação da especificação
+\item agregação dos dados
+\item renderização do gráfico
+\end{enumerate}
+
+A renderização é realizada utilizando \texttt{Plotly}, enquanto a interface interativa é construída com \texttt{Streamlit}. Uma API em \texttt{FastAPI} permite integração com clientes externos.
+
+\subsection{Fallback Heurístico}
+
+Para garantir robustez, o sistema inclui um mecanismo de fallback heurístico. Quando o modelo falha ou gera uma saída inválida, o sistema tenta inferir automaticamente os elementos da visualização com base no dataset e no texto da consulta.
+
+Esse mecanismo permite que o sistema continue funcional mesmo em cenários de erro ou indisponibilidade do modelo.
+
+\section{Resultados}
+
+Os resultados obtidos nesta etapa têm caráter qualitativo e buscam avaliar o comportamento do sistema em diferentes cenários de uso.
+
+\subsection{Comparação entre versões}
+
+A versão inicial mostrou-se adequada como prova de conceito, sendo capaz de gerar gráficos a partir de comandos simples. No entanto, como os dados eram gerados pelo próprio modelo, as visualizações não possuíam vínculo com informações reais.
+
+A versão atual apresentou melhorias significativas nesse aspecto. Ao utilizar datasets reais, o sistema passou a produzir visualizações baseadas em dados verificáveis, aumentando a coerência e utilidade dos resultados.
+
+\subsection{Exemplos de uso}
+
+Foram realizados testes exploratórios com diferentes tipos de consulta. A seguir, alguns exemplos observados:
+
+\textbf{Exemplo 1}
+
+\begin{quote}
+\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line."
+
+\textit{Tradução:} "Compare a quantidade total de vendas por país em um gráfico de barras e divida-as por linha de produção."
+\end{quote}
+
+\textit{Resultado:}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{newplot.png}
+    \caption{Total de vendas por país segmentado por linha de produto}
+    \label{fig:exemplo1}
+\end{figure}
+
+
+\textbf{Exemplo 2}
+
+\begin{quote}
+\textit{Entrada:} "Show how each product line contributes to total sales in a pie chart."
+
+\textit{Tradução:} "Mostre como cada linha de produção contribui para a composição do total de vendas em um gráfico de pizza."
+\end{quote}
+
+\textit{Resultado:}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{image.png}
+    \caption{Distribuição das vendas por linha de produto}
+    \label{fig:exemplo2}
+\end{figure}
+
+
+\textbf{Exemplo 3}
+
+\begin{quote}
+\textit{Entrada:} "Count orders by status in a bar chart."
+
+\textit{Tradução:} "Conte os pedidos por status em um gráfico de barras."
+\end{quote}
+
+\textit{Resultado:}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{newplot (1).png}
+    \caption{Contagem de pedidos por status}
+    \label{fig:exemplo3}
+\end{figure}
+
+\subsection{Comportamento observado}
+
+Observou-se que o sistema apresenta bom desempenho em consultas diretas e bem definidas. Em casos mais ambíguos, o modelo pode selecionar colunas incorretas, sendo então corrigido pelo mecanismo de validação ou fallback.
+
+O uso de datasets reais reduziu significativamente a ocorrência de inconsistências, especialmente relacionadas à geração de valores inexistentes.
+
+\subsection{Limitações}
+
+Apesar dos avanços, o sistema apresenta limitações. A principal delas é a dependência da qualidade do resumo do dataset, que pode não capturar todas as características relevantes dos dados.
+
+Além disso, o sistema suporta apenas três tipos de gráficos e operações de agregação simples, o que restringe sua aplicação em cenários mais complexos.
+
+\begin{thebibliography}{99}
+
+\bibitem{shen2023survey}
+Shen, L.; Wang, Y.; Chen, Q.; Wang, H. (2023).
+Towards Natural Language Interfaces for Data Visualization: A Survey.
+\textit{IEEE Transactions on Visualization and Computer Graphics}.
+Disponível em: \url{https://doi.org/10.1109/TVCG.2022.3148007}.
+
+\bibitem{narechania2021nl4dv}
+Narechania, A.; Srinivasan, A.; Stasko, J. (2021).
+NL4DV: A Toolkit for Generating Analytic Specifications for Data Visualization from Natural Language Queries.
+\textit{IEEE Transactions on Visualization and Computer Graphics}, v. 27, n. 2, p. 369--379.
+Disponível em: \url{https://arxiv.org/abs/2008.10723}.
+
+\bibitem{dibia2018data2vis}
+Dibia, V.; Demiralp, Ç. (2018).
+Data2Vis: Automatic Generation of Data Visualizations Using Sequence to Sequence Recurrent Neural Networks.
+\textit{arXiv preprint}.
+Disponível em: \url{https://arxiv.org/abs/1804.03126}.
+
+\bibitem{dibia2023lida}
+Dibia, V. (2023).
+LIDA: A Tool for Automatic Generation of Grammar-Agnostic Visualizations and Infographics using Large Language Models.
+In: \textit{Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (ACL)}.
+Disponível em: \url{https://aclanthology.org/2023.acl-demo.11/}.
+
+\bibitem{wang2024dataformulator}
+Wang, C.; Thompson, J.; Lee, B. (2024).
+Data Formulator: AI-Powered Concept-Driven Visualization Authoring.
+\textit{IEEE Transactions on Visualization and Computer Graphics}.
+Disponível em: \url{https://doi.org/10.1109/TVCG.2023.3326585}.
+
+\end{thebibliography}
+
+\end{document}
