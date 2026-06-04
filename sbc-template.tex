@@ -362,7 +362,7 @@ sem exigir pré-processamento manual.
 
 Para avaliar programaticamente a robustez da \textit{pipeline} e estabelecer uma base de comparação empírica para o processo de \textit{fine-tuning}, foi desenvolvida uma suíte de testes de integração automatizados utilizando o \textit{framework} \texttt{pytest}. Os testes foram projetados para simular o comportamento do usuário final e divididos em três grupos de prompts textuais voltados para os principais gráficos suportados: \texttt{BAR}, \texttt{LINE} e \texttt{PIE}.
 
-Cada grupo de teste submete variações de comandos em linguagem humana ao sistema, combinando tanto termos diretos (ex: "bar chart") quanto variações semânticas indiretas (ex: "distribution", "proportion") — e valida de forma estrita três critérios fundamentais:
+Cada grupo de teste submete variações de comandos em linguagem humana ao sistema, combinando tanto termos diretos (ex: "bar chart") quanto variações semânticas indiretas (ex: "distribution", "proportion") e valida de forma estrita três critérios fundamentais:
 \begin{itemize}
     \item \textbf{Acurácia do Tipo:} Se o tipo de gráfico gerado corresponde à intenção do usuário;
     \item \textbf{Consistência de Variáveis:} Se as dimensões e métricas extraídas pertencem estritamente ao escopo do dataset financeiro mapeado;
@@ -382,19 +382,19 @@ entre o modelo de linguagem e a pipeline de geração de gráficos, utilizando o
 da interface \textit{Streamlit}, com consultas em linguagem natural cobrindo os tipos
 de gráfico implementados nessa etapa.
 
-\subsubsection{Exemplos de Uso}
+\subsubsection{Exemplos De Uso Modelo Antigo}
 
 \textbf{Exemplo 1}
 \begin{quote}
-\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line."\\
-\textit{Tradução:} "Compare a quantidade total de vendas por país em um gráfico de barras e divida-as por linha de produção."
+\textit{Entrada:} "What is the distribution of close prices?"\\
+\textit{Tradução:} "Qual é a distribuição dos preços de fechamento?"
 \end{quote}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{newplot.png}
-    \caption{Total de vendas por país segmentado por linha de produto}
-    \label{fig:exemplo1}
+        \includegraphics[width=1.0\textwidth]{newplot (2).png}
+    \caption{Visualização gerada pelo modelo antigo para a consulta sobre distribuição dos preços de fechamento}
+    \label{fig:exemplo3}
 \end{figure}
 
 \textbf{Exemplo 2}
@@ -412,21 +412,71 @@ de gráfico implementados nessa etapa.
 
 \textbf{Exemplo 3}
 \begin{quote}
-\textit{Entrada:} "Count orders by status in a bar chart."\\
-\textit{Tradução:} "Conte os pedidos por status em um gráfico de barras."
+\textit{Entrada:} "Show the top 10 dates by highest average close price."\\
+\textit{Tradução:} "Exibir as 10 datas mais importantes com base no maior preço médio de fechamento."
 \end{quote}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{newplot (1).png}
-    \caption{Contagem de pedidos por status}
+    \includegraphics[width=1.0\textwidth]{newplot (11).png}
+    \caption{Visualização gerada pelo modelo antigo para a consulta das 10 datas com maior preço médio de fechamento.}
     \label{fig:exemplo3}
 \end{figure}
 
-Os exemplos ilustram que o modelo base foi capaz de interpretar corretamente pedidos
-explícitos, nos quais o tipo de gráfico e as colunas relevantes estavam descritos
-diretamente no prompt. Em consultas mais abertas ou ambíguas, no entanto, o modelo
-demonstrou tendência a gerar estruturas JSON inconsistentes com o esquema esperado.
+\subsubsection{Exemplos De Uso Modelo Novo}
+
+Após a reestruturação da pipeline e a ampliação das capacidades de visualização do sistema, os mesmos prompts utilizados na avaliação do modelo anterior foram novamente executados. O objetivo dessa comparação foi verificar se as modificações implementadas resultaram em uma melhor correspondência entre a intenção expressa pelo usuário em linguagem natural e a visualização efetivamente produzida. A utilização das mesmas entradas permite uma análise direta da evolução do sistema, destacando os ganhos obtidos na interpretação das consultas e na seleção dos tipos de gráficos mais adequados ao contexto analítico.
+
+\textbf{Exemplo 4}
+\begin{quote}
+\textit{Entrada:} "What is the distribution of close prices?"\\
+\textit{Tradução:} "Qual é a distribuição dos preços de fechamento?"
+\end{quote}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{newplot (6).png}
+    \caption{Histograma da distribuição dos preços de fechamento gerado pelo modelo novo.}
+    \label{fig:exemplo3}
+\end{figure}
+
+\textbf{Exemplo 5}
+\begin{quote}
+\textit{Entrada:} "Show me oil prices over time."\\
+\textit{Tradução:} "Mostre os preços do petróleo ao longo do tempo."
+\end{quote}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{newplot (9).png}
+    \caption{Evolução temporal do preço do petróleo bruto gerada pelo modelo novo.}
+    \label{fig:exemplo2}
+\end{figure}
+
+\textbf{Exemplo 6}
+\begin{quote}
+\textit{Entrada:} "Show the top 10 dates by highest average close price."\\
+\textit{Tradução:} "Exibir as 10 datas mais importantes com base no maior preço médio de fechamento."
+\end{quote}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{newplot (8).png}
+    \caption{Gráfico das 10 datas com maior preço médio de fechamento gerado pelo modelo novo.}
+    \label{fig:exemplo3}
+\end{figure}
+
+\subsection{Análise Comparativa dos Resultados}
+
+Nos três primeiros gráficos, correspondentes ao modelo anterior, observa-se um comportamento parcialmente funcional, porém ainda inconsistente. No primeiro exemplo, embora o pedido solicitasse a distribuição dos preços de fechamento, o modelo produziu uma visualização que não corresponde semanticamente ao comando, indicando falha na identificação da métrica e do tipo de gráfico mais adequado. No segundo exemplo, o modelo conseguiu representar a evolução temporal do preço do petróleo, mostrando que ele era capaz de responder corretamente quando a consulta vinha mais explícita e com forte associação entre termo e estrutura visual. Já no terceiro exemplo, apesar de a solicitação envolver uma ordenação por maior preço médio em datas específicas, o resultado apresentado voltou a se afastar do objetivo do pedido, sugerindo dificuldade do modelo antigo em lidar com agregação e seleção por \textit{ranking}. Em conjunto, esses três casos mostram que o modelo base até conseguia responder a comandos diretos, mas apresentava baixa robustez quando a interpretação exigia maior relação semântica entre a consulta e a estrutura do gráfico.
+
+Nos três últimos gráficos, obtidos com o modelo novo usando exatamente as mesmas entradas, há uma melhoria clara de alinhamento entre intenção do usuário e visualização gerada. No primeiro caso, a solicitação de distribuição dos preços de fechamento passou a ser representada por um histograma, que é a escolha mais coerente para análise distributiva. No segundo, a evolução do preço do petróleo ao longo do tempo permaneceu correta, agora com uma apresentação mais consistente e fiel ao objetivo analítico. No terceiro, a consulta sobre as 10 datas com maior preço médio de fechamento passou a ser tratada com uma agregação apropriada em barras, evidenciando que o novo modelo compreendeu melhor tanto a necessidade de ordenação quanto a natureza quantitativa da tarefa. Assim, a comparação entre as duas etapas indica avanço na capacidade do sistema de mapear linguagem natural para visualizações compatíveis com o contexto do \textit{dataset} e com a intenção analítica do usuário.
+
+Para contextualizar a avaliação, os testes foram desenvolvidos para verificar a integração do modelo com as principais funcionalidades da aplicação, simulando o comportamento do usuário final e validando três aspectos centrais: a correção do tipo de gráfico, a consistência das variáveis extraídas e a origem do artefato gerado, distinguindo a resposta produzida pelo modelo daquela obtida pelo mecanismo de \textit{fallback}. Essa bateria de testes funcionou como base empírica para comparar o comportamento antes e depois do ajuste fino.
+
+Os exemplos apresentados foram selecionados por representarem casos em que o sistema produziu visualizações coerentes para consultas equivalentes nas duas versões avaliadas. Embora evidenciem avanços na interpretação das consultas e na qualidade das visualizações geradas, os resultados não eliminam as limitações observadas durante os testes, que ainda registraram ocorrências de \textit{fallback} e falhas de geração em determinados cenários.
+
+Além disso, é importante registrar que o sistema apresentou instabilidade em um ambiente com \textit{GPU} limitada. Mesmo assim, o modelo conseguiu desempenhar adequadamente quando os recursos necessários foram provisionados, especialmente na etapa em que a \textit{pipeline} já estava consolidada e os testes de integração confirmavam a robustez da aplicação.
 
 \subsection{Resultados da Etapa de Especialização}
 
@@ -515,6 +565,9 @@ direções para trabalhos futuros, destacam-se a utilização de um modelo com m
 capacidade paramétrica em um ambiente com mais recursos de memória, a ampliação e
 diversificação do conjunto de treinamento e a incorporação de estratégias de aumento
 de dados para reduzir a dependência de exemplos elaborados manualmente.
+
+Além das limitações observadas no processo de ajuste fino, a comparação entre os exemplos de uso demonstrou uma evolução qualitativa da aplicação ao longo do desenvolvimento. Em testes realizados com os mesmos prompts e o mesmo conjunto de dados, a versão mais recente do sistema apresentou maior aderência entre a intenção expressa pelo usuário e a visualização produzida, especialmente em consultas envolvendo distribuição de dados e operações de agregação. Embora ainda tenham sido observadas ocorrências de fallback e falhas em determinados cenários, os resultados indicam que a combinação entre a evolução da pipeline, os mecanismos de validação e os refinamentos implementados contribuiu para uma experiência mais consistente em relação à versão inicial.
+
 
 \begin{thebibliography}{99}
 
