@@ -240,84 +240,102 @@ Para garantir robustez, o sistema inclui um mecanismo de fallback heurístico. Q
 
 Esse mecanismo permite que o sistema continue funcional mesmo em cenários de erro ou indisponibilidade do modelo.
 
-\section{Resultados}
+\subsubsection{Infraestrutura de Testes de Integração}
 
-Os resultados obtidos nesta etapa têm caráter qualitativo e buscam avaliar o comportamento do sistema em diferentes cenários de uso.
+Para avaliar programaticamente a robustez do pipeline e estabelecer uma base de comparação empírica para o processo de \textit{fine-tuning}, foi desenvolvida uma suíte de testes de integração automatizados utilizando o \textit{framework} \texttt{pytest}. Os testes foram projetados para simular o comportamento do usuário final e divididos em três grupos de prompts textuais voltados para os gráficos suportados: \texttt{BAR}, \texttt{LINE} e \texttt{PIE}.
 
-\subsection{Comparação entre versões}
+Cada grupo de teste submete variações de comandos em linguagem humana ao sistema — combinando tanto termos diretos (ex: "bar chart") quanto variações semânticas indiretas (ex: "distribution", "proportion") — e valida de forma estrita três critérios fundamentais:
+\begin{itemize}
+    \item \textbf{Acurácia do Tipo:} Se o tipo de gráfico gerado corresponde à intenção do usuário;
+    \item \textbf{Consistência de Variáveis:} Se as dimensões e métricas extraídas pertencem estritamente ao escopo do dataset financeiro mapeado;
+    \item \textbf{Origem do Artefato (\textit{Source}):} Se a especificação estruturada foi gerada autonomamente pelo modelo de linguagem ou se dependeu da ativação do mecanismo de fallback heurístico.
+\end{itemize}
 
-A versão inicial mostrou-se adequada como prova de conceito, sendo capaz de gerar gráficos a partir de comandos simples. No entanto, como os dados eram gerados pelo próprio modelo, as visualizações não possuíam vínculo com informações reais.
+\section{Resultados e Discussão}
+\label{sec:resultados}
 
-A versão atual apresentou melhorias significativas nesse aspecto. Ao utilizar datasets reais, o sistema passou a produzir visualizações baseadas em dados verificáveis, aumentando a coerência e utilidade dos resultados.
+Os resultados obtidos foram divididos em duas etapas complementares: uma avaliação quantitativa rigorosa baseada em testes de integração automatizados (fase de \textit{baseline} do modelo financeiro) e uma análise qualitativa do comportamento do pipeline através de cenários de uso.
 
-\subsection{Exemplos de uso}
+\subsection{Avaliação Quantitativa: Resultados da Baseline (Sem Fine-Tuning)}
 
-Foram realizados testes exploratórios com diferentes tipos de consulta. A seguir, alguns exemplos observados:
+Para estabelecer uma base de comparação empírica antes da aplicação dos pesos adaptados do LoRA, o sistema foi submetido a uma suíte de 39 testes de integração automatizados utilizando o modelo base \texttt{Qwen/Qwen2.5-0.5B-Instruct}. Essa bateria de testes simulou o comportamento do usuário final diante de prompts do domínio financeiro, monitorando se a especificação JSON final vinha do modelo ($\text{source} = \text{"model"}$) ou do mecanismo de contingência ($\text{source} = \text{"fallback"}$).
+
+A suíte de testes demandou um tempo total de execução de 45 minutos (2724 segundos), resultando em 23 aprovações (\textit{passed}) e 16 falhas (\textit{failed}). A Tabela~\ref{tab:baseline_results} sintetiza o desempenho do sistema distribuído por grupo de gráficos.
+
+\begin{table}[H]
+\centering
+\caption{Resumo dos testes de integração na versão Baseline (Sem Fine-Tuning)}
+\label{tab:baseline_results}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Grupo (Gráfico)} & \textbf{Prompts} & \textbf{Tipo Correto} & \textbf{Fonte: Modelo} & \textbf{Fonte: Fallback} \\ \hline
+BAR                      & 4                & 4/4                   & 0/4                    & 4/4                      \\ \hline
+LINE                     & 4                & 4/4                   & 0/4                    & 4/4                      \\ \hline
+PIE                      & 4                & 2/4                   & 0/4                    & 4/4                      \\ \hline
+\end{tabular}
+\end{table}
+
+Os dados revelam que a \textbf{taxa de acerto direto do modelo base foi de 0\%}. Sem o alinhamento de instruções específico do \textit{fine-tuning}, o modelo foi incapaz de estruturar uma única resposta em formato JSON válido, gerando strings degeneradas, repetições infinitas de tokens (ex: \texttt{"];"];"}) e alucinações de caracteres em outros idiomas (ex: \texttt{样本samples\_sample...}). Consequentemente, o sistema operou com 100\% de dependência do algoritmo de fallback.
+
+Os 23 testes que passaram refletem o sucesso do \texttt{fallback\_inferrer.py} em mapear consultas baseadas em palavras-chave diretas (como \textit{"bar chart"} ou \textit{"over time"}). Por outro lado, as 16 falhas evidenciaram a vulnerabilidade do fallback perante variações semânticas. Termos implícitos como \textit{"distribution"} acionaram erroneamente regras de histograma, e o termo \textit{"proportion"} falhou por ausência no dicionário estático de dicas (\texttt{PIE\_HINTS}), quebrando a consistência do grupo.
+
+\subsection{Avaliação Qualitativa: Comparação entre Versões}
+
+A versão inicial do VAIA mostrou-se adequada apenas como prova de conceito, sendo capaz de gerar gráficos a partir de comandos simples. No entanto, como os dados eram gerados de forma livre pelo próprio modelo, as visualizações não possuíam vínculo com informações reais, o que inviabilizava seu uso prático.
+
+A arquitetura atual, orientada a datasets, mitigou esse problema ao forçar o pipeline a ler arquivos CSV reais via \texttt{pandas}. A inferência do modelo (ou do fallback) restringe-se a gerar a especificação dos eixos, garantindo que os dados plotados sejam integralmente autênticos e verificáveis.
+
+\subsection{Exemplos de Uso e Comportamento Observado}
+
+Para ilustrar a capacidade de renderização do pipeline analítico quando os parâmetros são extraídos corretamente, foram realizados testes exploratórios com diferentes tipos de consulta sobre um dataset de controle. A seguir, apresentam-se os cenários observados:
 
 \textbf{Exemplo 1}
-
 \begin{quote}
-\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line."
-
+\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line." \\
 \textit{Tradução:} "Compare a quantidade total de vendas por país em um gráfico de barras e divida-as por linha de produção."
 \end{quote}
-
-\textit{Resultado:}
-
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{newplot.png}
+    \includegraphics[width=0.85\textwidth]{newplot.png}
     \caption{Total de vendas por país segmentado por linha de produto}
     \label{fig:exemplo1}
 \end{figure}
 
-
 \textbf{Exemplo 2}
-
 \begin{quote}
-\textit{Entrada:} "Show how each product line contributes to total sales in a pie chart."
-
+\textit{Entrada:} "Show how each product line contributes to total sales in a pie chart." \\
 \textit{Tradução:} "Mostre como cada linha de produção contribui para a composição do total de vendas em um gráfico de pizza."
 \end{quote}
-
-\textit{Resultado:}
-
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{image.png}
+    \includegraphics[width=0.85\textwidth]{image.png}
     \caption{Distribuição das vendas por linha de produto}
     \label{fig:exemplo2}
 \end{figure}
 
-
 \textbf{Exemplo 3}
-
 \begin{quote}
-\textit{Entrada:} "Count orders by status in a bar chart."
-
+\textit{Entrada:} "Count orders by status in a bar chart." \\
 \textit{Tradução:} "Conte os pedidos por status em um gráfico de barras."
 \end{quote}
-
-\textit{Resultado:}
-
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{newplot (1).png}
+    \includegraphics[width=0.85\textwidth]{newplot (1).png}
     \caption{Contagem de pedidos por status}
     \label{fig:exemplo3}
 \end{figure}
 
-\subsection{Comportamento observado}
+O comportamento do sistema demonstra alta precisão e excelente apelo visual (via \texttt{Plotly} e \texttt{Streamlit}) quando as requisições utilizam termos explícitos de mapeamento. O acoplamento de um validador programático pós-inferência impediu a geração de gráficos com colunas inexistentes, um erro comum na primeira versão.
 
-Observou-se que o sistema apresenta bom desempenho em consultas diretas e bem definidas. Em casos mais ambíguos, o modelo pode selecionar colunas incorretas, sendo então corrigido pelo mecanismo de validação ou fallback.
+\subsection{Limitações Identificadas}
 
-O uso de datasets reais reduziu significativamente a ocorrência de inconsistências, especialmente relacionadas à geração de valores inexistentes.
+Apesar dos avanços na confiabilidade dos dados, o sistema atual apresenta duas limitações severas:
+\begin{enumerate}
+    \item \textbf{Dependência do Contexto de Sumarização:} O pipeline depende criticamente de um resumo de texto das colunas do CSV enviado ao modelo. Se o dataset possuir centenas de colunas, o resumo pode estourar a janela de contexto ou confundir a atenção do modelo.
+    \item \textbf{Fragilidade Semântica e Rigidez de Escopo:} O sistema suporta apenas três tipos de gráficos e operações de agregação primárias. Além disso, a dependência atual de 100\% do fallback (conforme provado na Tabela~\ref{tab:baseline_results}) torna a experiência frustrante caso o usuário não utilize exatamente os sinônimos previstos no código.
+\end{enumerate}
 
-\subsection{Limitações}
-
-Apesar dos avanços, o sistema apresenta limitações. A principal delas é a dependência da qualidade do resumo do dataset, que pode não capturar todas as características relevantes dos dados.
-
-Além disso, o sistema suporta apenas três tipos de gráficos e operações de agregação simples, o que restringe sua aplicação em cenários mais complexos.
+A resolução desta segunda limitação constitui o argumento central para a execução do \textit{fine-tuning} com LoRA, cujos pesos calibrados deverão conferir ao modelo a autonomia interpretativa que o mecanismo de fallback estático não consegue prover.
 
 \begin{thebibliography}{99}
 
