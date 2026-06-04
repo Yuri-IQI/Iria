@@ -7,10 +7,11 @@
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{hyperref}
+\usepackage{verbatim}
 
 \sloppy
 
-\title{VAIA: Geração de Visualizações de Dados a partir de Linguagem Natural com Validação sobre Datasets}
+\title{Geração de Visualizações de Dados a partir de Linguagem Natural em Análise Financeira}
 
 \author{Anthony França, Luiz Henrique, Murilo Pedral, Pedro Carvalho, Renê Marinho}
 
@@ -21,48 +22,90 @@
 \maketitle
 
 \begin{resumo}
-Este trabalho aborda o desenvolvimento de um sistema de visualização de dados integrado com um modelo de Inteligência Artificial (IA) para a geração de gráficos a partir de comandos de linguagem natural. Apelidado de VAIA (Visualização Assistida por IA), o sistema se propõe a investigar a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto evoluiu para uma abordagem orientada a datasets reais, incorporando validação programática e agregação de dados. Os resultados qualitativos demonstram que a utilização de dados reais aumenta a coerência semântica e a utilidade prática das visualizações, ainda que com redução da liberdade generativa.
+Este trabalho aborda o desenvolvimento de um sistema de visualização de dados integrado com um modelo de Inteligência Artificial (IA) para a geração de gráficos a partir de comandos de linguagem natural. Apelidado de VAIA (Visualização Assistida por IA), o sistema se propõe a investigar a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto acabou passando por fases de desenvolvimento que expandiram o seu escopo e investigaram a aplicação da proposta pipelines de geração de gráficos mais restritas, com treinamento de modelo, e com datasets de dados financeiros, incorporando validação programática e agregação de dados. Os resultados demonstram que mesmo com uma pipeline precisa, os modelos ainda precisam de um amplo contexto geral e um treinamento rigoroso para conseguirem produzir insigths gráficos de qualidade.
 \end{resumo}
 
 \section{Introdução}
 
-A crescente disponibilidade de dados em diferentes domínios tem impulsionado o desenvolvimento de ferramentas que facilitem sua exploração e interpretação. Nesse contexto, interfaces em linguagem natural surgem como uma alternativa promissora para reduzir a barreira de entrada no uso de ferramentas analíticas.
+A crescente escala e disponibilidade de dados digitais têm impulsionado a necessidade
+de ferramentas que permitam a usuários com diversos níveis de especialização extrair
+sentido das informações, descobrir padrões e identificar inconsistências. Nesse cenário,
+interfaces de linguagem natural voltadas para visualização surgem como uma modalidade
+promissora para reduzir a barreira de entrada técnica, permitindo que o analista, sej ele
+leigo ou profissional, expresse sua intenção analítica em seus próprios termos, sem
+a necessidade de dominar linguagens de consulta ou ferramentas especializadas
+(HEER; SHNEIDERMAN, 2012).
 
-Apesar desse avanço, desafios como ambiguidade textual, mapeamento semântico e coerência com dados reais ainda limitam a efetividade dessas abordagens. Sistemas que geram visualizações diretamente a partir de texto frequentemente enfrentam dificuldades em garantir que os resultados representem informações válidas e verificáveis.
+Apesar desse potencial, desafios intrínsecos como a natureza ambígua e subespecificada
+da linguagem humana e as limitações no mapeamento semântico de atributos,
+frequentemente restrito ao reconhecimento literal de termos (\textit{letter-matching})
+em vez de sua correspondência conceitual, ainda limitam a robustez e a efetividade
+dessas interfaces (SHEN et al., 2022). Tais limitações tornam-se especialmente críticas
+em domínios como o financeiro, nos quais a entrega de dados incorretos pode comprometer
+a confiança do usuário e induzir a decisões equivocadas (IPEIROTIS; ZHENG, 2025).
 
-Este trabalho apresenta o VAIA, um protótipo que investiga a geração automática de visualizações a partir de linguagem natural. O foco desta primeira etapa é avaliar a viabilidade da abordagem, por meio da construção de um sistema funcional e da análise qualitativa de seu comportamento.
+Este trabalho apresenta o VAIA (Visualização Assistida por Inteligência Artificial),
+um sistema de geração automática de visualizações a partir de linguagem natural.
+O desenvolvimento foi conduzido em duas etapas complementares: a primeira focada na
+viabilidade da abordagem, por meio da construção de um sistema funcional com uma
+pipeline estruturada de geração e renderização de gráficos, avaliada qualitativamente
+sobre dados gerais; a segunda voltada à especialização do sistema para o domínio
+financeiro, incorporando ajuste fino (\textit{fine-tuning}) do modelo de linguagem
+sobre um dataset de indicadores do mercado de capitais. Juntas, essas etapas
+buscam avaliar em que medida modelos de linguagem leves, executados localmente, são
+capazes de interpretar intenções analíticas e convertê-las em visualizações coerentes
+e verificáveis.
 
 \section{Trabalhos Relacionados}
 
-Interfaces em linguagem natural para visualização de dados têm sido amplamente investigadas como forma de reduzir a complexidade da interação com sistemas analíticos. A survey de Shen et al. \cite{shen2023survey} organiza esse campo em diferentes etapas, como interpretação da consulta, transformação dos dados e geração da visualização, destacando que a ambiguidade da linguagem natural e o mapeamento semântico continuam sendo desafios centrais para essas abordagens.
+Interfaces em linguagem natural para visualização de dados têm sido amplamente investigadas como forma de reduzir a complexidade da interação com sistemas analíticos. Esse campo pode ser organizado em diferentes etapas, sendo elas: interpretação da consulta, transformação dos dados e geração da visualização, com a ambiguidade da linguagem natural e o mapeamento semântico operando como os desafios centrais para essas abordagens (SHEN et al., 2023).
 
-Dentro dessa linha, o sistema NL4DV \cite{narechania2021nl4dv} propõe a geração de especificações analíticas a partir de consultas textuais associadas a datasets tabulares. A abordagem utiliza representações intermediárias estruturadas para identificar atributos, tarefas analíticas e possíveis visualizações, permitindo maior transparência no processo de geração. O VAIA se aproxima dessa proposta ao também utilizar uma estrutura intermediária, mas difere ao incorporar uma etapa explícita de validação programática, restringindo a geração às colunas efetivamente presentes no dataset.
+Dentro dessa linha, o NL4DV propõe a geração de especificações analíticas a partir de consultas textuais associadas a datasets tabulares, utilizando representações intermediárias estruturadas para identificar atributos, tarefas analíticas e possíveis visualizações, o que permite maior transparência no processo de geração (NARECHANIA; SRINIVASAN; STASKO, 2021). O VAIA se aproxima dessa proposta ao também utilizar uma estrutura intermediária, mas difere ao incorporar uma etapa explícita de validação programática, restringindo a geração às colunas efetivamente presentes no dataset.
 
-Outra abordagem relevante é apresentada em Data2Vis \cite{dibia2018data2vis}, que trata a geração de visualizações como um problema de tradução entre representações estruturadas, utilizando modelos sequence-to-sequence para converter dados em especificações visuais. Embora demonstre a viabilidade da automação do processo, essa abordagem adota um modelo fim-a-fim, com menor controle sobre a consistência semântica. Em contraste, o VAIA separa a interpretação da consulta da construção da visualização, permitindo maior controle e verificabilidade dos resultados.
+Outra abordagem relevante é o Data2Vis (DIBIA; DEMIRALP, 2018), que trata a geração de visualizações como um problema de tradução entre representações estruturadas, utilizando modelos \textit{sequence-to-sequence} para converter dados em especificações visuais. Embora demonstre a viabilidade da automação do processo, essa abordagem adota um modelo fim a fim, com menor controle sobre a consistência semântica. Em contraste, o VAIA separa a interpretação da consulta da construção da visualização, permitindo maior controle e verificabilidade dos resultados.
 
-Mais recentemente, o uso de modelos de linguagem em pipelines multiestágio tem ampliado as possibilidades nessa área. O sistema LIDA \cite{dibia2023lida} propõe um fluxo que envolve sumarização de dados, geração de objetivos analíticos e construção de visualizações, explorando a capacidade dos modelos de linguagem em diferentes etapas do processo. De forma complementar, o Data Formulator \cite{wang2024dataformulator} introduz o conceito de \textit{concept binding}, separando intenções analíticas de transformações de dados e permitindo maior flexibilidade na construção de visualizações.
+Mais recentemente, o uso de modelos de linguagem em pipelines multiestágio tem ampliado as possibilidades nessa área. O LIDA propõe um fluxo que envolve sumarização de dados, geração de objetivos analíticos e construção de visualizações, explorando a capacidade dos modelos de linguagem em diferentes etapas do processo (DIBIA, 2023). De forma complementar, o Data Formulator introduz o conceito de \textit{concept binding}, separando intenções analíticas de transformações de dados e permitindo maior flexibilidade na construção de visualizações (WANG;  HOMPSON; LEE, 2024).
 
-Em comparação com esses trabalhos, o VAIA adota uma abordagem mais leve e restritiva, focada em prototipação e execução local. A principal contribuição do sistema está na combinação entre interpretação em linguagem natural, validação programática e uso de datasets reais, buscando equilibrar flexibilidade de interação com consistência e confiabilidade dos resultados.
+Em comparação com esses trabalhos, o VAIA adota uma abordagem mais leve e restritiva, focada em prototipação e execução local. A principal contribuição do sistema está na combinação entre interpretação em linguagem natural, validação programática e refinamento para dataset, buscando equilibrar flexibilidade de interação com consistência e confiabilidade dos resultados.
 
 \section{Metodologia}
 
-O desenvolvimento do VAIA foi conduzido como um processo incremental, dividido em duas etapas principais: uma versão inicial baseada em geração livre de gráficos e uma versão atual orientada a datasets reais. Ambas as abordagens foram elaboradas a partir da biblioteca \textit{transformers}, mantida pela comunidade open source \textit{Hugging Face} (HF)\cite{hugginfFacesTutorial}.
+O desenvolvimento do VAIA foi conduzido como um processo incremental, dividido em duas
+etapas principais: uma versão inicial baseada em explorar a geração de gráficos através de IA e uma
+versão orientada a datasets com especialização por ajuste fino. Ambas foram
+elaboradas a partir das bibliotecas \textit{transformers} e \textit{trl} do \textit{Hugging Face},
+utilizando modelos da série \textit{Qwen-2.5} em suas variantes mais leves, de forma
+a viabilizar a execução local sem infraestrutura dedicada.
 
 \subsection{Configuração do Modelo}
 
-Por meio dessa biblioteca, foi possível abstrair grande parte da complexidade envolvida na implementação de modelos baseados na arquitetura de Transformadores, permitindo focar na lógica da aplicação e na preparação do assistente para a geração dos comandos para criação dos gráficos.
+A biblioteca \textit{transformers} permitiu abstrair grande parte da complexidade
+envolvida na implementação de modelos baseados na arquitetura de Transformadores,
+possibilitando o foco na lógica da aplicação e na preparação do assistente para a
+geração de especificações de gráficos no formato JSON.
 
 \subsubsection{Biblioteca Utilizada}
 
-A utilização da biblioteca \textit{transformers} permitiu o carregamento e a execução de um modelo de linguagem pré-treinado baseado na arquitetura de Transformadores, sem a necessidade de implementação manual das camadas neurais.
+A biblioteca \textit{transformers} viabiliza o carregamento e a execução de modelos
+de linguagem pré-treinados sem a necessidade de implementação manual das camadas
+neurais. No contexto do sistema, foram utilizados os componentes \texttt{AutoTokenizer}
+e \texttt{AutoModelForCausalLM}, responsáveis, respectivamente, pela tokenização do
+texto e pela instanciação do modelo de geração de linguagem. O modelo
+\texttt{Qwen/Qwen2.5-1.5B-Instruct}, adotado na primeira etapa, e o
+\texttt{Qwen/Qwen2.5-0.5B-Instruct}, utilizado na etapa de ajuste fino, foram
+carregados localmente por meio do método \texttt{from\_pretrained}, que realiza
+automaticamente o download dos pesos, da configuração da arquitetura e do tokenizador
+compatível.
 
-No contexto do sistema, foram utilizados os componentes \texttt{AutoTokenizer} e \texttt{AutoModelForCausalLM}, responsáveis, respectivamente, pela tokenização do texto e pela instanciação do modelo de geração de linguagem. O modelo adotado, \texttt{Qwen/Qwen2.5-Coder-1.5B-Instruct}, é carregado localmente por meio do método \texttt{from\_pretrained}, que realiza automaticamente o download dos pesos treinados, da configuração da arquitetura e do tokenizador compatível.
+A biblioteca também fornece suporte à construção de prompts no formato de chat por meio
+do método \texttt{apply\_chat\_template}, que organiza mensagens com papéis distintos
+em um formato adequado para modelos do tipo \textit{instruction-tuned}, com \textit{system},
+para definir o comportamento do modelo, e \textit{user}, para representar a entrada do
+usuário.
 
-Por meio da biblioteca, também é possível realizar tanto a tokenização, convertendo texto em uma sequência de identificadores numéricos (tokens), utilizados como entrada para o modelo, quanto o processo inverso, convertendo os tokens em texto por meio da decodificação.
-
-Além disso, a biblioteca fornece suporte à construção de prompts no formato de chat por meio do método \texttt{apply\_chat\_template}, que organiza mensagens com papéis distintos, como \textit{system}, para definir o comportamento do modelo, e \textit{user}, para representar a entrada do usuário, em um formato adequado para modelos do tipo \textit{instruction-tuned}.
-
-A geração de respostas é realizada pelo método \texttt{generate}, que executa o modelo de linguagem de forma autorregressiva, ou seja, prevendo iterativamente o próximo token com base nos anteriores. Durante esse processo, são configurados parâmetros como:
+A geração de respostas é realizada pelo método \texttt{generate}, que executa o modelo
+de forma autorregressiva, prevendo iterativamente o próximo token com base no contexto
+acumulado. Durante esse processo, são configurados os seguintes parâmetros:
 
 \begin{itemize}
     \item \textbf{max\_new\_tokens}: define o tamanho máximo da resposta gerada;
@@ -70,93 +113,262 @@ A geração de respostas é realizada pelo método \texttt{generate}, que execut
     \item \textbf{top\_p}: limita a escolha de tokens ao subconjunto mais provável.
 \end{itemize}
 
-A execução do modelo é realizada utilizando a biblioteca \textit{PyTorch}, com seleção automática de dispositivo (CPU ou GPU) e ajuste do tipo de precisão (\textit{float32} ou \textit{float16}), permitindo melhor aproveitamento dos recursos computacionais.
-
-Com isso, a biblioteca \textit{transformers} desempenha o papel de uma camada de abstração que integra tokenização, carregamento do modelo, formatação de entrada e geração de saída, viabilizando a utilização prática de modelos baseados em Transformadores.
+A execução é realizada com a biblioteca \textit{PyTorch}, com seleção automática de
+dispositivo (CPU ou GPU) e ajuste do tipo de precisão numérica (\textit{float32} ou
+\textit{float16}), permitindo melhor aproveitamento dos recursos computacionais
+disponíveis.
 
 \subsubsection{Arquitetura de Transformadores}
 
-A arquitetura de Transformadores constitui a base dos modelos utilizados neste trabalho. Essa arquitetura foi inicialmente proposta por Vaswani et al. \cite{vaswani2017}, a partir da substituição do uso de \textit{Recurrent Neural Networks} (RNNs) por um mecanismo de \textit{self-attention}, que permite ao modelo avaliar a relevância de cada token em relação aos demais dentro de uma sequência.
+A arquitetura de Transformadores constitui a base dos modelos utilizados neste trabalho.
+Proposta por (VASWANI et al., 2017), essa arquitetura substituiu o uso de
+\textit{Recurrent Neural Networks} (RNNs) pelo mecanismo de \textit{self-attention},
+que permite ao modelo avaliar a relevância de cada token em relação a todos os demais
+dentro de uma sequência, independentemente da distância entre eles.
 
-No caso do modelo utilizado, trata-se de uma variação do tipo \textit{decoder-only}, voltada para tarefas de geração de texto. Nesse paradigma, o modelo recebe uma sequência de entrada e gera a saída de forma sequencial, prevendo o próximo token com base no contexto acumulado. \cite{yang2025}
+O mecanismo de \textit{self-attention} opera por meio de três projeções lineares
+aplicadas à sequência de entrada: \textit{Query} (Q), \textit{Key} (K) e
+\textit{Value} (V). A atenção é calculada como:
 
-Esse processo é realizado por meio de múltiplas camadas compostas por mecanismos de atenção e redes neurais densas (\textit{feed-forward}), permitindo a captura de dependências contextuais complexas.
+\begin{equation}
+\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+\end{equation}
 
-Assim, a arquitetura de Transformadores, aliada às abstrações fornecidas pela biblioteca \textit{transformers}, possibilita a construção de sistemas capazes de interpretar linguagem natural e gerar saídas estruturadas de forma eficiente.
+onde $d_k$ é a dimensão das chaves, utilizada para estabilizar os gradientes durante
+o treinamento. Esse mecanismo é aplicado em múltiplas cabeças em paralelo
+(\textit{multi-head attention}), permitindo que o modelo capture diferentes tipos de
+dependências contextuais simultaneamente (VASWANI et al., 2017).
+
+A família \textit{Qwen-2.5 Instruct} utilizada neste trabalho adota a variação
+\textit{decoder-only}, voltada para geração de texto. Nesse paradigma, o modelo recebe
+uma sequência de entrada e gera a saída de forma sequencial, prevendo o próximo token
+com base no contexto acumulado (YANG et al., 2025). Cada camada é composta por um bloco
+de \textit{multi-head attention} seguido de uma rede neural densa (\textit{feed-forward}),
+com conexões residuais e normalização de camada (\textit{layer normalization}), permitindo
+a captura de dependências complexas mesmo em sequências longas.
+
+\subsubsection{Tokenização}
+
+A tokenização é o processo de dividir um texto bruto em partes menores denominadas\textit{tokens}, podendo o token ser definido como palavras inteiras, subpalavras ou caracteres, conforme o algoritmo utilizado. Essa segmentação é essencial porque os modelos de linguagem operam sobre sequências de índices numéricos díscretos, e não diretamente sobre texto (WOLF et al., 2020).
+
+Entre os principais algoritmos de tokenização em subpalavras, destacam-se os três
+suportados pelo \texttt{AutoTokenizer} da \textit{Hugging Face}:
+
+\begin{itemize}
+    \item \textbf{Byte-Pair Encoding (BPE):} mescla iterativamente os pares de símbolos
+    mais frequentes no corpus para formar unidades maiores; utilizado por modelos como
+    GPT-2 e LLaMA (SENNRICH; HADDOW; BIRCH, 2016);
+
+    \item \textbf{WordPiece:} semelhante ao BPE, mas a fusão é orientada pela
+    maximização da verossimilhança do corpus; estratégia adotada pelo
+    BERT (DEVLIN et al., 2019);
+
+    \item \textbf{SentencePiece:} trata o texto como sequência de bytes brutos, sem
+    pré-tokenização por espaços, tornando-o independente de idioma e adequado a cenários
+    multilíngues (KUDO; RICHARDSON, 2018).
+\end{itemize}
+
+O tamanho do vocabulário é um parâmetro crítico nesse processo: vocabulários muito
+pequenos fragmentam palavras comuns em muitos tokens, aumentando o comprimento das
+sequências e o custo computacional, enquanto vocabulários muito grandes podem não
+generalizar bem para termos raros (SENNRICH; HADDOW; BIRCH, 2016; BENAMAR et al., 2022).
+
+Além dos tokens lexicais, os tokenizadores introduzem tokens especiais que delimitam
+estruturas para o modelo, início e fim de sequência (\texttt{<bos>}, \texttt{<eos>}),
+preenchimento (\texttt{<pad>}) para uniformizar o comprimento de lotes, e separação de
+turnos em modelos de diálogo (DEVLIN et al., 2019; WOLF et al., 2020). Na biblioteca
+\textit{Transformers}, o tokenizador é carregado em conjunto com os pesos do modelo,
+garantindo que o vocabulário utilizado na inferência seja idêntico ao do treinamento.
+
+\subsubsection{\textit{Fine-Tuning} com LoRA}
+
+O ajuste fino (\textit{fine-tuning}) consiste em continuar o treinamento de um modelo
+pré-treinado sobre um conjunto de dados específico, adaptando seus pesos para uma
+tarefa-alvo. Na abordagem tradicional, todos os parâmetros do modelo são atualizados,
+o que exige grande capacidade computacional e pode causar o esquecimento catastrófico
+(\textit{catastrophic forgetting}) do conhecimento adquirido durante o pré-treinamento
+(HU et al., 2022).
+
+Para contornar essas limitações, foi adotada a técnica \textit{Low-Rank Adaptation}
+(LoRA) (HU et al., 2022). O LoRA mantém os pesos originais do modelo congelados e
+introduz matrizes de adaptação de baixo posto (\textit{low-rank}) em camadas
+selecionadas da arquitetura. Formalmente, dado um conjunto de pesos originais
+$W \in \mathbb{R}^{m \times n}$, a atualização é representada como:
+
+\begin{equation}
+W' = W + \Delta W = W + BA
+\end{equation}
+
+onde $B \in \mathbb{R}^{m \times r}$ e $A \in \mathbb{R}^{r \times n}$ são as matrizes
+treináveis, com posto $r \ll \min(m, n)$. Apenas $A$ e $B$ são atualizadas durante o
+treinamento, reduzindo drasticamente o número de parâmetros treináveis sem comprometer
+a expressividade do modelo para a tarefa-alvo.
+
+A modalidade de ajuste fino utilizada é o \textit{Supervised Fine-Tuning} (SFT),
+implementado por meio da biblioteca TRL (\textit{Transformer Reinforcement Learning}).
+Nessa abordagem, o modelo aprende a partir de pares entrada-saída demonstrados
+explicitamente no formato \textit{instruction tuning}, em que cada exemplo associa uma
+descrição em linguagem natural a uma saída esperada. O formato adotado organiza cada
+exemplo em três blocos: uma instrução fixa que define o comportamento do modelo, uma
+entrada composta pelo resumo do dataset e pelo pedido do usuário, e uma resposta
+contendo a especificação JSON de visualização correspondente.
+
+Para viabilizar o treinamento em um ambiente com memória de vídeo limitada, foram
+adotadas duas estratégias complementares. O acúmulo de gradientes
+(\textit{gradient accumulation}) permite simular lotes maiores sem aumento do consumo
+de memória, distribuindo a atualização dos pesos ao longo de múltiplos passos
+consecutivos. O \textit{gradient checkpointing}, por sua vez, descarta ativações
+intermediárias durante o passo direto e as recomputa durante a retropropagação,
+reduzindo o consumo de memória ao custo de um tempo de treinamento ligeiramente maior.
+
+O risco de sobreajuste (\textit{overfitting}), onde o modelo acaba não sendo capaz de generalizar informações além do que é fornecido no treinamento (YING, 2019), foi mitigado por três mecanismos. O primeiro foi a reserva de 10\% dos exemplos para validação, possibilitando o monitoramento da generalização ao longo do treinamento. O segundo foi o salvamento do \textit{checkpoint} com menor perda de validação, por meio do parâmetro \texttt{load\_best\_model\_at\_end}. O terceiro foi o uso de \textit{dropout} nos adaptadores LoRA, configurado com \texttt{lora\_dropout=0.1}, que desativa aleatoriamente conexões durante o treinamento, reduzindo a dependência do modelo em relação a padrões específicos dos exemplos de treinamento.
 
 \subsection{Processo de Desenvolvimento}
 
-Devido às abstrações fornecidas pela biblioteca \textit{transformers}, foi possível executar localmente um modelo relativamente leve, capaz de gerar código a partir de linguagem natural. Durante o desenvolvimento do projeto, esse modelo foi utilizado para criar duas versões: uma primeira, que operava de forma mais direta e gerava gráficos de maneira mais livre; e uma segunda, na qual as capacidades do modelo foram direcionadas para tarefas específicas do sistema, como a interpretação de prompts e a geração de estruturas de dados no formato JSON para construção de gráficos, configurando, assim, uma versão mais restrita.
+O desenvolvimento do VAIA foi conduzido em duas etapas sequenciais. A primeira,
+de caráter exploratório, teve como objetivo investigar a viabilidade técnica do sistema
+e consolidar as estruturas fundamentais da aplicação. A segunda foi orientada à
+especialização do modelo por ajuste fino e ao refinamento da pipeline de geração de
+gráficos.
 
-\subsubsection{Versão Inicial do Sistema}
+Como dataset de referência, foi utilizado o \textit{Finance \& Economics Dataset (2000 -- Present)}, disponibilizado pela plataforma \textit{Kaggle} (YADAV, 2026). O dataset é composto 
+por 3.000 registros sintéticos e 24 colunas, organizados em torno de três índices de mercado: NASDAQ,
+Dow Jones e S\&P 500. As colunas abrangem indicadores de preço das ações, como preços
+de abertura, fechamento, máxima e mínima diárias e volume de negociação, e indicadores
+macroeconômicos associados a cada registro, como taxa de desemprego, taxa de inflação,
+taxa de juros, preço do petróleo bruto, preço do ouro e crescimento do PIB dos Estados Unidos, entre
+outros. A presença de uma coluna temporal e de uma coluna categórica de baixa
+cardinalidade tornou o dataset adequado para cobrir os diferentes tipos de gráfico
+suportados pelo sistema.
 
-Na primeira versão, o sistema recebia um comando em linguagem natural e utilizava o modelo \texttt{Qwen/Qwen2.5-Coder-1.5B-Instruct} para gerar diretamente uma estrutura JSON contendo o tipo de gráfico, rótulos e valores.
+\subsubsection{Etapa Exploratória}
 
-Essa abordagem explorava a capacidade generativa do modelo, permitindo a criação de visualizações mesmo na ausência de um dataset estruturado. No entanto, os dados utilizados nos gráficos eram inferidos pelo próprio modelo, o que limitava a confiabilidade dos resultados.
+A etapa inicial concentrou-se na construção e validação das estruturas centrais do
+sistema: a pipeline de geração de gráficos, a integração com o modelo de linguagem e
+as interfaces de uso.
 
-Além disso, a validação realizada nessa etapa era apenas estrutural, verificando se o JSON retornado possuía os campos necessários e se os dados estavam no formato esperado.
+A pipeline foi implementada como um processo de três etapas: tratamento da resposta
+do modelo, validação dos parâmetros gerados e renderização do gráfico; e passou por
+iterações sucessivas ao longo do desenvolvimento. A renderização foi implementada tanto
+com \texttt{Matplotlib} quanto com \texttt{Plotly}, permitindo a produção de figuras
+estáticas para uso em terminal e de visualizações interativas para interfaces web.
 
-\subsubsection{Versão Atual Orientada a Dataset}
+O modelo adotado nessa etapa foi o \texttt{Qwen2.5-1.5B-Instruct}, utilizado diretamente
+sem ajuste fino, de forma a avaliar sua capacidade de interpretar prompts em linguagem
+natural e gerar especificações de gráficos no formato JSON. A integração foi realizada
+por meio dos componentes \texttt{AutoTokenizer} e \texttt{AutoModelForCausalLM} da
+biblioteca \textit{transformers}, com prompts estruturados no formato de chat por meio
+do método \texttt{apply\_chat\_template}.
 
-Na versão atual, o sistema foi reformulado para operar sobre datasets reais fornecidos pelo usuário no formato CSV. O uso da biblioteca \texttt{pandas} permite a leitura e manipulação desses dados, incluindo identificação de tipos, sumarização e agregação.
-
-O modelo de linguagem passou a ser utilizado apenas para gerar uma especificação intermediária contendo:
+Três interfaces foram desenvolvidas e avaliadas nessa etapa:
 
 \begin{itemize}
-\item tipo do gráfico (barra, linha ou setores)
-\item dimensão
-\item métrica
-\item tipo de agregação (soma, média ou contagem)
-\item variável opcional de agrupamento
+    \item \textbf{Aplicação de terminal:} interface de linha de comando que recebe
+    o caminho do dataset e o prompt do usuário como argumentos, executa a pipeline
+    completa e exibe o gráfico gerado via \texttt{Matplotlib};
+
+    \item \textbf{Interface \textit{Streamlit}:} aplicação web interativa que permite
+    o upload de arquivos CSV, a inserção de pedidos em linguagem natural e a
+    visualização dos gráficos gerados, da especificação JSON e dos dados agregados;
+
+    \item \textbf{API e cliente web:} serviço HTTP construído com \texttt{FastAPI},
+    expondo um endpoint de geração de gráficos consumido por um cliente web dedicado,
+    explorando a possibilidade de integração com sistemas externos.
 \end{itemize}
 
-Essa especificação é então validada programaticamente, garantindo que as colunas existem no dataset e que as operações são compatíveis com os tipos de dados.
+Ao término dessa etapa, concluiu-se que a aplicação de terminal e a interface
+\textit{Streamlit} atendiam de forma mais direta aos objetivos do trabalho. A aplicação
+de terminal foi mantida para testes rápidos de prompts e validação do comportamento do
+modelo, enquanto o \textit{Streamlit} foi adotado como interface principal para a
+construção de uma experiência de uso mais concreta e acessível. A API e o cliente web
+foram descontinuados no escopo do projeto final.
 
-\subsubsection{Pipeline do Sistema}
+\subsubsection{Etapa de Especialização}
 
-O funcionamento do sistema segue um pipeline estruturado:
+A segunda etapa do projeto foi orientada por dois objetivos complementares. O primeiro
+foi reduzir o escopo de atuação do modelo, tornando-o mais direcionado a contextos
+delimitados. O segundo foi corrigir a tendência identificada na etapa exploratória de
+o modelo base gerar estruturas JSON inconsistentes com o esquema esperado. Para isso,
+foram adotadas duas frentes de trabalho em paralelo: o ajuste fino do modelo por meio
+de LoRA, com o intuito de restringir seu comportamento à tarefa específica de geração
+de especificações de visualização, e a expansão da pipeline de geração de gráficos.
 
-\begin{enumerate}
-\item carregamento do dataset CSV
-\item sumarização do DataFrame
-\item envio do resumo ao modelo de linguagem
-\item geração da especificação intermediária
-\item validação da especificação
-\item agregação dos dados
-\item renderização do gráfico
-\end{enumerate}
+O modelo \texttt{Qwen2.5-1.5B-Instruct} foi substituído pelo
+\texttt{Qwen2.5-0.5B-Instruct} em razão da restrição de memória da GPU disponível.
+O modelo de 1,5 bilhão de parâmetros, combinado com gradientes e estados do otimizador
+durante o treinamento com LoRA, excederia a capacidade de 4 GB de memória de vídeo.
+O modelo de 0,5 bilhão de parâmetros foi carregado em meia precisão
+(\texttt{float16}) sem quantização, o que viabilizou o treinamento com o auxílio de
+acúmulo de gradientes e \textit{gradient checkpointing}, cujos fundamentos estão
+descritos na Seção de Configuração do Modelo.
 
-A renderização é realizada utilizando \texttt{Plotly}, enquanto a interface interativa é construída com \texttt{Streamlit}. Uma API em \texttt{FastAPI} permite integração com clientes externos.
+O conjunto de treinamento foi composto por 94 exemplos, cobrindo os seis tipos de gráfico suportados pelo sistema. Cada exemplo associa um pedido em linguagem natural a uma especificação JSON válida, restrita às colunas efetivamente presentes no dataset financeiro utilizado como referência.
 
-\subsubsection{Fallback Heurístico}
+Cada exemplo é composto por dois campos. O campo \texttt{request} contém o pedido
+do usuário em linguagem natural. O campo \texttt{response} contém a especificação
+JSON completa que o modelo deve aprender a produzir, estruturada com os seguintes
+elementos: o tipo de gráfico em \texttt{type}; o bloco \texttt{data}, que agrupa
+a coluna de dimensão, a coluna de métrica, uma métrica secundária opcional utilizada
+em gráficos de dispersão, o tipo de agregação, a coluna de agrupamento por cor e
+os filtros de linha a serem aplicados antes da agregação; o bloco
+\texttt{render\_options}, que define configurações de renderização como escala
+logarítmica, linha de tendência, número de intervalos e limitação aos N maiores
+valores; e os campos textuais \texttt{title}, \texttt{description} e
+\texttt{explanation}, que descrevem o gráfico e justificam a escolha do tipo
+de visualização em relação ao pedido original.
 
-Para garantir robustez, o sistema inclui um mecanismo de fallback heurístico. Quando o modelo falha ou gera uma saída inválida, o sistema tenta inferir automaticamente os elementos da visualização com base no dataset e no texto da consulta.
+Ainda que o ajuste fino tenha sido concluído com métricas de perda reduzidas sobre o
+conjunto de treinamento, o modelo ajustado não demonstrou capacidade consistente de
+generalização para prompts fora da distribuição dos exemplos utilizados, produzindo
+com frequência estruturas JSON inválidas ou esquemas incompatíveis com o esperado pelo
+sistema. Esse resultado sugere que o volume e a diversidade do conjunto de treinamento
+foram insuficientes para que o modelo internalizasse as regras do esquema de forma
+robusta, e que a capacidade do modelo de 0,5 bilhão de parâmetros pode representar um
+fator limitante para a tarefa proposta.
 
-Esse mecanismo permite que o sistema continue funcional mesmo em cenários de erro ou indisponibilidade do modelo.
+Em paralelo ao treinamento, a pipeline de geração de gráficos foi reestruturada e
+expandida. Além dos tipos iniciais de linha, barra e setores, foram incorporados
+dispersão (\textit{scatter}), histograma e caixa (\textit{box}), ampliando a
+capacidade analítica do sistema para análises de correlação, distribuição e
+variância. A especificação intermediária foi estendida com um campo
+\texttt{render\_options}, que permite configurar escala logarítmica no eixo y,
+linha de tendência em gráficos de dispersão, número de intervalos em histogramas e
+limitação aos N maiores valores em gráficos de barras. Foi introduzido ainda um campo
+\texttt{filters}, que restringe as linhas do dataset a valores específicos de uma
+coluna antes da agregação, permitindo consultas direcionadas a subconjuntos dos dados
+sem exigir pré-processamento manual.
+
+\subsection{Preparação dos Testes Unitários}
+
+Para avaliar programaticamente a robustez da \textit{pipeline} e estabelecer uma base de comparação empírica para o processo de \textit{fine-tuning}, foi desenvolvida uma suíte de testes de integração automatizados utilizando o \textit{framework} \texttt{pytest}. Os testes foram projetados para simular o comportamento do usuário final e divididos em três grupos de prompts textuais voltados para os principais gráficos suportados: \texttt{BAR}, \texttt{LINE} e \texttt{PIE}.
+
+Cada grupo de teste submete variações de comandos em linguagem humana ao sistema, combinando tanto termos diretos (ex: "bar chart") quanto variações semânticas indiretas (ex: "distribution", "proportion") — e valida de forma estrita três critérios fundamentais:
+\begin{itemize}
+    \item \textbf{Acurácia do Tipo:} Se o tipo de gráfico gerado corresponde à intenção do usuário;
+    \item \textbf{Consistência de Variáveis:} Se as dimensões e métricas extraídas pertencem estritamente ao escopo do dataset financeiro mapeado;
+    \item \textbf{Origem do Artefato (\textit{Source}):} Se a especificação estruturada foi gerada autonomamente pelo modelo de linguagem ou se dependeu da ativação do mecanismo de fallback heurístico.
+\end{itemize}
 
 \section{Resultados}
 
-Os resultados obtidos nesta etapa têm caráter qualitativo e buscam avaliar o comportamento do sistema em diferentes cenários de uso.
+Os resultados obtidos têm caráter qualitativo e buscam avaliar o comportamento do
+sistema em diferentes cenários de uso ao longo das duas etapas de desenvolvimento.
 
-\subsection{Comparação entre versões}
+\subsection{Resultados da Etapa Exploratória}
 
-A versão inicial mostrou-se adequada como prova de conceito, sendo capaz de gerar gráficos a partir de comandos simples. No entanto, como os dados eram gerados pelo próprio modelo, as visualizações não possuíam vínculo com informações reais.
+A etapa exploratória teve como foco verificar a viabilidade técnica da integração
+entre o modelo de linguagem e a pipeline de geração de gráficos, utilizando o
+\texttt{Qwen2.5-1.5B-Instruct} sem ajuste fino. Os testes foram realizados por meio
+da interface \textit{Streamlit}, com consultas em linguagem natural cobrindo os tipos
+de gráfico implementados nessa etapa.
 
-A versão atual apresentou melhorias significativas nesse aspecto. Ao utilizar datasets reais, o sistema passou a produzir visualizações baseadas em dados verificáveis, aumentando a coerência e utilidade dos resultados.
-
-\subsection{Exemplos de uso}
-
-Foram realizados testes exploratórios com diferentes tipos de consulta. A seguir, alguns exemplos observados:
+\subsubsection{Exemplos de Uso}
 
 \textbf{Exemplo 1}
-
 \begin{quote}
-\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line."
-
+\textit{Entrada:} "Compare total sales by country in a bar chart and split by product line."\\
 \textit{Tradução:} "Compare a quantidade total de vendas por país em um gráfico de barras e divida-as por linha de produção."
 \end{quote}
-
-\textit{Resultado:}
 
 \begin{figure}[H]
     \centering
@@ -165,34 +377,24 @@ Foram realizados testes exploratórios com diferentes tipos de consulta. A segui
     \label{fig:exemplo1}
 \end{figure}
 
-
 \textbf{Exemplo 2}
-
 \begin{quote}
-\textit{Entrada:} "Show how each product line contributes to total sales in a pie chart."
-
-\textit{Tradução:} "Mostre como cada linha de produção contribui para a composição do total de vendas em um gráfico de pizza."
+\textit{Entrada:} "Show me oil prices over time."\\
+\textit{Tradução:} "Mostre os preços do petróleo ao longo do tempo."
 \end{quote}
-
-\textit{Resultado:}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1.0\textwidth]{image.png}
-    \caption{Distribuição das vendas por linha de produto}
+    \includegraphics[width=1.0\textwidth]{gp-oil.png}
+    \caption{Linha temporal dos registros de preço do barril de petróleo no dataset}
     \label{fig:exemplo2}
 \end{figure}
 
-
 \textbf{Exemplo 3}
-
 \begin{quote}
-\textit{Entrada:} "Count orders by status in a bar chart."
-
+\textit{Entrada:} "Count orders by status in a bar chart."\\
 \textit{Tradução:} "Conte os pedidos por status em um gráfico de barras."
 \end{quote}
-
-\textit{Resultado:}
 
 \begin{figure}[H]
     \centering
@@ -201,58 +403,185 @@ Foram realizados testes exploratórios com diferentes tipos de consulta. A segui
     \label{fig:exemplo3}
 \end{figure}
 
-\subsection{Comportamento observado}
+Os exemplos ilustram que o modelo base foi capaz de interpretar corretamente pedidos
+explícitos, nos quais o tipo de gráfico e as colunas relevantes estavam descritos
+diretamente no prompt. Em consultas mais abertas ou ambíguas, no entanto, o modelo
+demonstrou tendência a gerar estruturas JSON inconsistentes com o esquema esperado.
 
-Observou-se que o sistema apresenta bom desempenho em consultas diretas e bem definidas. Em casos mais ambíguos, o modelo pode selecionar colunas incorretas, sendo então corrigido pelo mecanismo de validação ou fallback.
+\subsection{Resultados da Etapa de Especialização}
 
-O uso de datasets reais reduziu significativamente a ocorrência de inconsistências, especialmente relacionadas à geração de valores inexistentes.
+Os testes da etapa de especialização foram realizados por meio da interface
+\textit{Streamlit} e, durante o período de treinamento, por meio da aplicação de
+terminal, submetendo ao modelo ajustado consultas em linguagem natural sobre o dataset
+financeiro.
 
-\subsection{Limitações}
+\subsubsection{Testes de Integração}
 
-Apesar dos avanços, o sistema apresenta limitações. A principal delas é a dependência da qualidade do resumo do dataset, que pode não capturar todas as características relevantes dos dados.
+Para estabelecer uma base de comparação empírica antes da aplicação dos pesos
+adaptados pelo LoRA, o sistema foi submetido a uma suíte de 39 testes de integração
+automatizados utilizando o modelo base \texttt{Qwen2.5-0.5B-Instruct}. A bateria de
+testes simulou o comportamento do usuário final diante de prompts do domínio
+financeiro, monitorando se a especificação JSON final era gerada pelo modelo
+(\textit{source = "model"}) ou pelo mecanismo de contingência
+(\textit{source = "fallback"}). A suíte demandou um tempo total de execução
+de aproximadamente 45 minutos, resultando em 23 aprovações e 16 falhas.
+A Tabela~\ref{tab:baseline_results} sintetiza o desempenho distribuído por grupo de
+gráficos.
 
-Além disso, o sistema suporta apenas três tipos de gráficos e operações de agregação simples, o que restringe sua aplicação em cenários mais complexos.
+\begin{table}[H]
+\centering
+\caption{Resumo dos testes de integração na versão baseline, sem ajuste fino}
+\label{tab:baseline_results}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Grupo} & \textbf{Prompts} & \textbf{Tipo correto} & \textbf{Fonte: modelo} & \textbf{Fonte: fallback} \\ \hline
+BAR            & 4                & 4/4                   & 0/4                    & 4/4                      \\ \hline
+LINE           & 4                & 4/4                   & 0/4                    & 4/4                      \\ \hline
+PIE            & 4                & 2/4                   & 0/4                    & 4/4                      \\ \hline
+\end{tabular}
+\end{table}
+
+A taxa de acerto direto do modelo base foi de 0\%. Sem o alinhamento de instruções
+promovido pelo ajuste fino, o modelo foi incapaz de estruturar uma única resposta em
+formato JSON válido, gerando saídas degeneradas como repetições infinitas de tokens e
+alucinações de caracteres. O sistema operou com dependência total do mecanismo de
+fallback durante toda a bateria de testes.
+
+Os 23 testes aprovados refletem o sucesso do \texttt{fallback\_inferrer} em mapear
+consultas baseadas em palavras-chave diretas, como \textit{"bar chart"} ou
+\textit{"over time"}. As 16 falhas evidenciaram a limitação do fallback diante de
+variações semânticas: termos como \textit{"distribution"} acionaram erroneamente
+regras de histograma, e o termo \textit{"proportion"} falhou por ausência no
+dicionário estático de dicas, quebrando a consistência dos gráficos de pizza.
+
+\subsubsection{Comportamento do Modelo Ajustado}
+
+O modelo \texttt{Qwen2.5-0.5B-Instruct} ajustado com LoRA não demonstrou capacidade
+consistente de produzir especificações JSON válidas a partir das consultas realizadas.
+As respostas geradas apresentaram com frequência estruturas incompatíveis com o esquema
+esperado pelo sistema, incluindo campos inventados, tipos de gráfico não suportados,
+valores de colunas utilizados no lugar de nomes de colunas e objetos JSON malformados
+sintaticamente. Em parte dos casos, o mecanismo de fallback heurístico foi acionado
+para que o sistema permanecesse funcional, substituindo a resposta do modelo por uma
+especificação inferida a partir de regras determinísticas sobre o dataset.
+
+\section{Conclusão}
+
+Os resultados obtidos ao longo das duas etapas permitem identificar tanto os avanços
+alcançados quanto as limitações que persistem no sistema desenvolvido.
+
+A etapa exploratória demonstrou que a integração entre um modelo de linguagem de
+com 1 bilhão de parâmetros e uma pipeline de validação programática é tecnicamente viável para a
+geração de visualizações a partir de linguagem natural. O modelo base foi capaz de
+interpretar corretamente pedidos explícitos, confirmando a adequação da abordagem
+para consultas bem estruturadas.
+
+A etapa de especialização, por sua vez, evidenciou os limites impostos pelo ambiente
+de desenvolvimento disponível. O volume reduzido do conjunto de treinamento, composto
+por 94 exemplos, foi insuficiente para que o modelo internalizasse as regras do esquema
+de forma robusta o suficiente para generalizar prompts fora da distribuição observada.
+Adicionalmente, a capacidade paramétrica do \texttt{Qwen2.5-0.5B-Instruct} pode
+representar um fator limitante intrínseco para a tarefa proposta, dado que a
+associação confiável entre variação linguística e um esquema JSON estrito exige
+representações internas que modelos de menor porte tendem a não desenvolver de forma
+suficiente. A restrição de memória do ambiente de treinamento, que inviabilizou o uso
+do modelo de 1,5 bilhão de parâmetros, foi um fator determinante para esse resultado.
+
+Os testes de integração automatizados confirmaram que a pipeline programática, incluindo
+o mecanismo de fallback heurístico, opera de forma correta e robusta independentemente
+do comportamento do modelo. Isso indica que as limitações observadas são localizadas na
+etapa de geração do modelo e não comprometem a arquitetura geral do sistema. Como
+direções para trabalhos futuros, destacam-se a utilização de um modelo com maior
+capacidade paramétrica em um ambiente com mais recursos de memória, a ampliação e
+diversificação do conjunto de treinamento e a incorporação de estratégias de aumento
+de dados para reduzir a dependência de exemplos elaborados manualmente.
 
 \begin{thebibliography}{99}
 
+\bibitem{heer2012interactive}
+HEER, Jeffrey; SHNEIDERMAN, Ben. Interactive dynamics for visual analysis.
+\textit{Communications of the ACM}, New York, v. 55, n. 4, p. 45--54, abr. 2012.
+
 \bibitem{shen2023survey}
-Shen, L.; Wang, Y.; Chen, Q.; Wang, H. (2023).
-Towards Natural Language Interfaces for Data Visualization: A Survey.
-\textit{IEEE Transactions on Visualization and Computer Graphics}.
-Disponível em: \url{https://doi.org/10.1109/TVCG.2022.3148007}.
+SHEN, Leixian et al. Towards natural language interfaces for data visualization:
+a survey. \textit{IEEE Transactions on Visualization and Computer Graphics},
+Nova York, v. 29, n. 6, p. 2934--2954, jun. 2023.
 
 \bibitem{narechania2021nl4dv}
-Narechania, A.; Srinivasan, A.; Stasko, J. (2021).
-NL4DV: A Toolkit for Generating Analytic Specifications for Data Visualization from Natural Language Queries.
-\textit{IEEE Transactions on Visualization and Computer Graphics}, v. 27, n. 2, p. 369--379.
-Disponível em: \url{https://arxiv.org/abs/2008.10723}.
+NARECHANIA, Arpit; SRINIVASAN, Arjun; STASKO, John. NL4DV: a toolkit for
+generating analytic specifications for data visualization from natural language
+queries. \textit{IEEE Transactions on Visualization and Computer Graphics},
+Nova York, v. 27, n. 2, p. 369--379, fev. 2021.
 
 \bibitem{dibia2018data2vis}
-Dibia, V.; Demiralp, Ç. (2018).
-Data2Vis: Automatic Generation of Data Visualizations Using Sequence to Sequence Recurrent Neural Networks.
-\textit{arXiv preprint}.
-Disponível em: \url{https://arxiv.org/abs/1804.03126}.
+DIBIA, Victor; DEMIRALP, Çağatay. Data2Vis: automatic generation of data
+visualizations using sequence to sequence recurrent neural networks.
+\textit{arXiv preprint arXiv:1804.03126}, 2018.
 
 \bibitem{dibia2023lida}
-Dibia, V. (2023).
-LIDA: A Tool for Automatic Generation of Grammar-Agnostic Visualizations and Infographics using Large Language Models.
-In: \textit{Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (ACL)}.
-Disponível em: \url{https://aclanthology.org/2023.acl-demo.11/}.
+DIBIA, Victor. LIDA: a tool for automatic generation of grammar-agnostic
+visualizations and infographics using large language models. In: ANNUAL MEETING
+OF THE ASSOCIATION FOR COMPUTATIONAL LINGUISTICS, 61., 2023, Toronto.
+\textit{Proceedings [...]}. Stroudsburg: ACL, 2023. p. 113--126.
 
 \bibitem{wang2024dataformulator}
-Wang, C.; Thompson, J.; Lee, B. (2024).
-Data Formulator: AI-Powered Concept-Driven Visualization Authoring.
-\textit{IEEE Transactions on Visualization and Computer Graphics}.
-Disponível em: \url{https://doi.org/10.1109/TVCG.2023.3326585}.
+WANG, Chenglong; THOMPSON, John; LEE, Bongshin. Data Formulator: AI-powered
+concept-driven visualization authoring. \textit{IEEE Transactions on
+Visualization and Computer Graphics}, Nova York, v. 30, n. 1, p. 1268--1278,
+jan. 2024.
 
 \bibitem{hugginfFacesTutorial}
-How do Transformers work? - Hugging Face LLM Course. Disponível em: \url{https://huggingface.co/learn/llm-course/chapter1/4}. Acesso em: 19 mar. 2026.
+HUGGING FACE. How do Transformers work? Hugging Face LLM Course, 2024.
+Disponível em: \url{https://huggingface.co/learn/llm-course/chapter1/4}.
+Acesso em: 19 mar. 2026.
 
 \bibitem{yang2025}
-YANG, An et al. Qwen3 Technical Report. arXiv preprint, [S. l.], p. 1-25, maio 2025. Disponível em: \url{https://arxiv.org/abs/2505.09388}. Acesso em: 8 abr. 2026.
+YANG, An et al. Qwen3 Technical Report. \textit{arXiv preprint}, maio 2025.
+Disponível em: \url{https://arxiv.org/abs/2505.09388}. Acesso em: 8 abr. 2026.
 
 \bibitem{vaswani2017}
-VASWANI, A. et al. Attention is all you need. (I. Guyon et al., Eds.) Curran Associates, Inc., 2017. Disponível em: \url{https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf}
+VASWANI, Ashish et al. Attention is all you need. In: \textit{Advances in
+Neural Information Processing Systems}. Curran Associates, Inc., 2017.
+
+\bibitem{benamar2022}
+BENAMAR, A. et al. Evaluating tokenizers impact on OOVs representation with
+transformers models. In: \textit{Proceedings of the Thirteenth Language
+Resources and Evaluation Conference}. Marseille: ELRA, 2022. p. 4193--4204.
+
+\bibitem{sennrich2016neural}
+SENNRICH, Rico; HADDOW, Barry; BIRCH, Alexandra. Neural machine translation of
+rare words with subword units. In: \textit{Proceedings of the 54th Annual
+Meeting of the Association for Computational Linguistics}. Berlin: ACL, 2016.
+v. 1, p. 1715--1725.
+
+\bibitem{devlin2019bert}
+DEVLIN, Jacob et al. BERT: pre-training of deep bidirectional transformers for
+language understanding. In: \textit{Proceedings of the 2019 Conference of the
+North American Chapter of the ACL}. Minneapolis: ACL, 2019. p. 4171--4186.
+
+\bibitem{kudo2018sentencepiece}
+KUDO, Taku; RICHARDSON, John. SentencePiece: a simple and language independent
+subword tokenizer and detokenizer for neural text processing. In:
+\textit{Proceedings of the 2018 EMNLP: System Demonstrations}. Brussels: ACL,
+2018. p. 66--71.
+
+\bibitem{wolf2020}
+WOLF, Thomas et al. Transformers: state-of-the-art natural language processing.
+In: \textit{Proceedings of the 2020 EMNLP: System Demonstrations}. Online:
+ACL, 2020. p. 38--45.
+
+\bibitem{hu2022lora}
+HU, Edward J. et al. LoRA: low-rank adaptation of large language models.
+\textit{arXiv preprint arXiv:2106.09685}, 2022. Disponível em:
+\url{https://arxiv.org/abs/2106.09685}.
+
+\bibitem{ying2019overview}
+YING, Xue. An overview of overfitting and its solutions.
+\textit{Journal of Physics: Conference Series}, v. 1168, n. 2, p. 022022, 2019. Disponível em:
+\url{https://doi.org/10.1088/1742-6596/1168/2/022022}.
+
+\bibitem{yadav2025}
+YADAV, Khushi. \textit{Finance & Economics Dataset (2000 - Present)}. [S. l.]: Kaggle, 2025. Disponível em: \url{https://www.kaggle.com/datasets/khushikyad001/finance-and-economics-dataset-2000-present}. Acesso em: 3 jun. 2026.
 
 \end{thebibliography}
 
