@@ -22,7 +22,27 @@
 \maketitle
 
 \begin{resumo}
-Este trabalho aborda o desenvolvimento de um sistema de visualização de dados integrado com um modelo de Inteligência Artificial (IA) para a geração de gráficos a partir de comandos de linguagem natural. Apelidado de VAIA (Visualização Assistida por IA), o sistema se propõe a investigar a viabilidade de utilizar modelos de linguagem para interpretar intenções analíticas e convertê-las em gráficos coerentes. Inicialmente concebido como um sistema de geração livre de gráficos, o projeto acabou passando por fases de desenvolvimento que expandiram o seu escopo e investigaram a aplicação da proposta pipelines de geração de gráficos mais restritas, com treinamento de modelo, e com datasets de dados financeiros, incorporando validação programática e agregação de dados. Os resultados demonstram que mesmo com uma pipeline precisa, os modelos ainda precisam de um amplo contexto geral e um treinamento rigoroso para conseguirem produzir insigths gráficos de qualidade.
+Este trabalho apresenta o VAIA (Visualização Assistida por Inteligência Artificial),
+um sistema de geração automática de visualizações de dados a partir de consultas em
+linguagem natural. O desenvolvimento foi conduzido em duas etapas complementares.
+A primeira, de caráter exploratório, concentrou-se na construção de uma pipeline
+estruturada de geração e renderização de gráficos integrada ao modelo
+\texttt{Qwen2.5-1.5B-Instruct}, avaliada por meio de interfaces de terminal e
+\textit{Streamlit} sobre um dataset de vendas. A segunda etapa foi orientada à
+especialização do sistema para o domínio financeiro, incorporando ajuste fino com
+a técnica LoRA sobre o modelo \texttt{Qwen2.5-0.5B-Instruct}, treinado com 94
+exemplos de consultas no \textit{dataset} \textit{Finance \& Economics Dataset}, e expandindo a pipeline
+com novos tipos de gráfico, opções de renderização e filtros por valor de coluna.
+Os resultados da etapa exploratória indicaram que o modelo base interpreta
+corretamente consultas explícitas, mas apresenta inconsistências diante de pedidos
+ambíguos. Na etapa de especialização, o modelo ajustado não demonstrou capacidade
+consistente de generalização para prompts fora da distribuição de treinamento,
+produzindo com frequência estruturas JSON inválidas. Os testes de integração
+automatizados confirmaram que a pipeline programática e o mecanismo de fallback
+heurístico operam de forma robusta, evidenciando que as limitações observadas estão
+localizadas na etapa de geração do modelo e são atribuídas ao volume reduzido do
+conjunto de treinamento e à capacidade paramétrica restrita imposta pelas condições
+do ambiente de execução.
 \end{resumo}
 
 \section{Introdução}
