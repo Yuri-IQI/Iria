@@ -382,7 +382,7 @@ entre o modelo de linguagem e a pipeline de geração de gráficos, utilizando o
 da interface \textit{Streamlit}, com consultas em linguagem natural cobrindo os tipos
 de gráfico implementados nessa etapa.
 
-\subsubsection{Exemplos De Uso Modelo Antigo}
+\subsubsection{Exemplos De Uso Com Modelo Base}
 
 \textbf{Exemplo 1}
 \begin{quote}
@@ -390,7 +390,7 @@ de gráfico implementados nessa etapa.
 \textit{Tradução:} "Qual é a distribuição dos preços de fechamento?"
 \end{quote}
 
-\begin{figure}[H]
+\begin{figure}[h]
     \centering
         \includegraphics[width=1.0\textwidth]{newplot (2).png}
     \caption{Visualização gerada pelo modelo antigo para a consulta sobre distribuição dos preços de fechamento}
@@ -403,7 +403,7 @@ de gráfico implementados nessa etapa.
 \textit{Tradução:} "Mostre os preços do petróleo ao longo do tempo."
 \end{quote}
 
-\begin{figure}[H]
+\begin{figure}[h]
     \centering
     \includegraphics[width=1.0\textwidth]{gp-oil.png}
     \caption{Linha temporal dos registros de preço do barril de petróleo no dataset}
@@ -416,14 +416,14 @@ de gráfico implementados nessa etapa.
 \textit{Tradução:} "Exibir as 10 datas mais importantes com base no maior preço médio de fechamento."
 \end{quote}
 
-\begin{figure}[H]
+\begin{figure}[h]
     \centering
     \includegraphics[width=1.0\textwidth]{newplot (11).png}
     \caption{Visualização gerada pelo modelo antigo para a consulta das 10 datas com maior preço médio de fechamento.}
     \label{fig:exemplo3}
 \end{figure}
 
-\subsubsection{Exemplos De Uso Modelo Novo}
+\subsubsection{Exemplos De Uso Modelo Após o Ajuste Fino}
 
 Após a reestruturação da pipeline e a ampliação das capacidades de visualização do sistema, os mesmos prompts utilizados na avaliação do modelo anterior foram novamente executados. O objetivo dessa comparação foi verificar se as modificações implementadas resultaram em uma melhor correspondência entre a intenção expressa pelo usuário em linguagem natural e a visualização efetivamente produzida. A utilização das mesmas entradas permite uma análise direta da evolução do sistema, destacando os ganhos obtidos na interpretação das consultas e na seleção dos tipos de gráficos mais adequados ao contexto analítico.
 
@@ -540,11 +540,7 @@ especificação inferida a partir de regras determinísticas sobre o dataset.
 Os resultados obtidos ao longo das duas etapas permitem identificar tanto os avanços
 alcançados quanto as limitações que persistem no sistema desenvolvido.
 
-A etapa exploratória demonstrou que a integração entre um modelo de linguagem de
-com 1 bilhão de parâmetros e uma pipeline de validação programática é tecnicamente viável para a
-geração de visualizações a partir de linguagem natural. O modelo base foi capaz de
-interpretar corretamente pedidos explícitos, confirmando a adequação da abordagem
-para consultas bem estruturadas.
+A etapa exploratória demonstrou que a integração entre um modelo de linguagem com 1 bilhão de parâmetros e uma pipeline de validação programática é tecnicamente viável para a geração de visualizações a partir de linguagem natural. O modelo base foi capaz de interpretar corretamente pedidos explícitos, confirmando a adequação da abordagem para consultas bem estruturadas.
 
 A etapa de especialização, por sua vez, evidenciou os limites impostos pelo ambiente
 de desenvolvimento disponível. O volume reduzido do conjunto de treinamento, composto
@@ -554,8 +550,10 @@ Adicionalmente, a capacidade paramétrica do \texttt{Qwen2.5-0.5B-Instruct} pode
 representar um fator limitante intrínseco para a tarefa proposta, dado que a
 associação confiável entre variação linguística e um esquema JSON estrito exige
 representações internas que modelos de menor porte tendem a não desenvolver de forma
-suficiente. A restrição de memória do ambiente de treinamento, que inviabilizou o uso
+suficiente (YANG et al., 2025). A restrição de memória do ambiente de treinamento, que inviabilizou o uso
 do modelo de 1,5 bilhão de parâmetros, foi um fator determinante para esse resultado.
+
+Além das limitações observadas no processo de ajuste fino, a comparação entre os exemplos de uso demonstrou uma evolução qualitativa da aplicação ao longo do desenvolvimento. Em testes realizados com os mesmos prompts e o mesmo conjunto de dados, a versão mais recente do sistema apresentou maior aderência entre a intenção expressa pelo usuário e a visualização produzida, especialmente em consultas envolvendo distribuição de dados e operações de agregação. Embora ainda tenham sido observadas ocorrências de fallback e falhas em determinados cenários, os resultados indicam que a combinação entre a evolução da pipeline, os mecanismos de validação e os refinamentos implementados contribuiu para uma experiência mais consistente em relação à versão inicial.
 
 Os testes de integração automatizados confirmaram que a pipeline programática, incluindo
 o mecanismo de fallback heurístico, opera de forma correta e robusta independentemente
@@ -565,8 +563,6 @@ direções para trabalhos futuros, destacam-se a utilização de um modelo com m
 capacidade paramétrica em um ambiente com mais recursos de memória, a ampliação e
 diversificação do conjunto de treinamento e a incorporação de estratégias de aumento
 de dados para reduzir a dependência de exemplos elaborados manualmente.
-
-Além das limitações observadas no processo de ajuste fino, a comparação entre os exemplos de uso demonstrou uma evolução qualitativa da aplicação ao longo do desenvolvimento. Em testes realizados com os mesmos prompts e o mesmo conjunto de dados, a versão mais recente do sistema apresentou maior aderência entre a intenção expressa pelo usuário e a visualização produzida, especialmente em consultas envolvendo distribuição de dados e operações de agregação. Embora ainda tenham sido observadas ocorrências de fallback e falhas em determinados cenários, os resultados indicam que a combinação entre a evolução da pipeline, os mecanismos de validação e os refinamentos implementados contribuiu para uma experiência mais consistente em relação à versão inicial.
 
 
 \begin{thebibliography}{99}
